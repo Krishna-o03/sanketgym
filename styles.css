@@ -1261,3 +1261,23 @@ body {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* === v2.6.2: FIX 1-FINGER MOBILE SCROLL & SMOOTH TOUCH PERFORMANCE === */
+html, body {
+  overflow-x: clip !important;
+  overflow-y: auto !important;
+  height: auto !important;
+  touch-action: pan-y;
+  overscroll-behavior-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+.atlas-shell, .atlas-main {
+  overflow: visible !important;
+  touch-action: pan-y;
+}
+.three-anatomy-wrap {
+  touch-action: pan-y !important;
+}
+.day-strip, .diet-subtab-bar, .diet-meal-bar, .diet-chip-row, .sg-hm-scroll, .angle-tabs {
+  touch-action: pan-x pan-y;
+}
