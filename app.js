@@ -132,7 +132,7 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
     try {
       const headers = { 'Content-Type': 'application/json' };
       if (state.cloudPassword) headers['X-App-Password'] = state.cloudPassword;
-      const url = `/.netlify/functions/api?key=${encodeURIComponent(state.vaultKey || 'default_athlete')}`;
+      const url = `/api/sync?key=${encodeURIComponent(state.vaultKey || 'default_athlete')}`;
       const res = await fetch(url, direction === 'push'
         ? { method: 'POST', headers, body: JSON.stringify({ data: state }) }
         : { method: 'GET', headers });
