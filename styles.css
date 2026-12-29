@@ -1281,3 +1281,64 @@ html, body {
 .day-strip, .diet-subtab-bar, .diet-meal-bar, .diet-chip-row, .sg-hm-scroll, .angle-tabs {
   touch-action: pan-x pan-y;
 }
+/* === v2.6.3: SHOW ALL VIEW ANGLES (Front/Back/Left/Right/Top) & SKIN/LAYER TOGGLES + FONT SCALE === */
+.view-toggle-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center;
+  width: 100% !important;
+  max-width: 100% !important;
+  gap: 3px !important;
+  padding: 3px !important;
+  border-radius: 12px !important;
+  box-sizing: border-box;
+}
+.view-toggle-bar .view-pill {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  padding: 4px 6px !important;
+  font-size: 10.5px !important;
+  min-height: 26px !important;
+  text-align: center;
+  white-space: nowrap;
+}
+.layer-switches {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center;
+  width: 100% !important;
+  gap: 4px !important;
+  margin-top: 4px;
+}
+.layer-switches .sw-pill {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px !important;
+  padding: 4px 7px !important;
+  font-size: 10.5px !important;
+  min-height: 26px !important;
+  border-radius: 99px;
+  white-space: nowrap;
+  flex: 0 1 auto;
+}
+.layer-switches .sw-pill input[type="checkbox"] {
+  width: 13px !important;
+  height: 13px !important;
+  margin: 0 !important;
+}
+.atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .layer-switches {
+  display: flex !important;
+}
+#sgExtraSettingsBtn {
+  width: 32px !important;
+  padding: 0 !important;
+}
+body.sg-font-scaled {
+  zoom: var(--sg-font-scale, 1);
+}
+body.sg-compact-cards .card {
+  padding: 8px !important;
+}
+body.sg-high-contrast {
+  --muted: #d2d8e4 !important;
+}
