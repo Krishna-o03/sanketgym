@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ironpulse-v1.3.0';
+const CACHE_NAME = 'sanketgym-vercel-v2.6.1';
 const ASSETS = [
   '/',
   '/index.html',
@@ -6,10 +6,13 @@ const ASSETS = [
   '/anatomy.js',
   '/diagram.js',
   '/exercises.js',
+  '/extras.js',
   '/app.js',
+  '/diet-photos.js', '/diet-catalog.js', '/diet.js', '/power-features.js',
   '/manifest.json',
   '/icon-192.png',
-  '/icon-512.png'
+  '/icon-512.png',
+  '/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -29,7 +32,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
-  if (request.url.includes('/.netlify/functions/')) {
+  if (request.url.includes('/api/')) {
     event.respondWith(fetch(request).catch(() => new Response(JSON.stringify({ offline: true }), {
       headers: { 'Content-Type': 'application/json' },
       status: 503

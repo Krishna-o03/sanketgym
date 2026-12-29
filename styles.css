@@ -435,66 +435,317 @@ button { touch-action: manipulation; }
   #inspAnatomyMount svg { max-height: 80vh; margin: 0 auto; display: block; }
 }
 #btnRestToggle { white-space: nowrap; }
+
+
+/* === MOBILE-FIRST SAFE AREA, BOTTOM SHEET & TABLET POLISH === */
+html, body {
+  min-height: 100dvh;
+  overscroll-behavior-y: contain;
+}
+
+.topbar {
+  padding-top: calc(10px + env(safe-area-inset-top));
+  padding-left: calc(14px + env(safe-area-inset-left));
+  padding-right: calc(14px + env(safe-area-inset-right));
+}
+
+.atlas-main {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  padding-left: calc(12px + env(safe-area-inset-left));
+  padding-right: calc(12px + env(safe-area-inset-right));
+}
+
+.rest-drawer {
+  bottom: calc(74px + env(safe-area-inset-bottom));
+}
+
+.day-strip, .day-pills, .cat-chips, .angle-tabs {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.day-strip::-webkit-scrollbar,
+.day-pills::-webkit-scrollbar,
+.cat-chips::-webkit-scrollbar,
+.angle-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .brand h1 { font-size: 14.5px; letter-spacing: 0.09em; }
+  .topbar { gap: 8px; }
+  .card, .panel { padding: 12px; border-radius: 13px; }
+  .nav-btn { min-height: 46px; justify-content: center; }
+
+  .modal-backdrop { padding: 10px; align-items: flex-end; }
+  .modal-card {
+    max-height: 88dvh;
+    border-radius: 18px 18px 14px 14px;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .stage-top-bar { flex-direction: column; align-items: stretch; }
+  .angle-tabs { display: flex; overflow-x: auto; gap: 4px; width: 100%; }
+  .angle-tabs button { flex: 1 0 auto; white-space: nowrap; }
+  .stage-canvas-box .real-turnaround-wrap,
+  .anatomy-real-wrap { max-width: 100%; }
+}
+
+@media (max-width: 420px) {
+  .atlas-main { padding-left: 8px; padding-right: 8px; }
+  .topbar { padding-left: 10px; padding-right: 10px; }
+  .delta-grid, .physics-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .body-form-grid { grid-template-columns: 1fr; }
+  .ex-thumb { width: 48px; height: 34px; }
+  .set-row { gap: 4px; }
+  .set-row input { padding: 6px 4px; min-width: 0; }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .atlas-main { max-width: 920px; margin: 0 auto; padding: 12px 18px calc(96px + env(safe-area-inset-bottom)); }
+  .atlas-workout-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  .atlas-workout-grid > :last-child { grid-column: 1 / -1; }
+}
+
+
 /* === LEFT SIDEBAR & WORKOUT QUEUE CLEAN ARRANGEMENT === */
-.atlas-sidebar { padding: 18px 14px; gap: 18px; background: linear-gradient(180deg, #0f1218 0%, #0b0d11 100%); }
-.atlas-logo { padding: 6px 8px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.atlas-sidebar {
+  padding: 18px 14px;
+  gap: 18px;
+  background: linear-gradient(180deg, #0f1218 0%, #0b0d11 100%);
+}
+.atlas-logo {
+  padding: 6px 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
 .side-nav { gap: 6px; }
-.side-btn { padding: 10px 12px; border: 1px solid transparent; transition: background 0.15s, border-color 0.15s, color 0.15s; }
-.side-btn span { width: 22px; text-align: center; flex-shrink: 0; font-size: 15px; }
-.side-btn.active { background: linear-gradient(90deg, rgba(255, 59, 48, 0.2) 0%, rgba(255, 59, 48, 0.07) 100%); border-color: rgba(255, 59, 48, 0.45); box-shadow: inset 3px 0 0 var(--red); }
-.side-plan-card { padding: 14px; display: flex; flex-direction: column; gap: 4px; background: linear-gradient(180deg, #161a24 0%, #11141c 100%); }
-.atlas-list-col { display: flex; flex-direction: column; gap: 10px; }
-.atlas-list-col .panel-header-row { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 4px; padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-.atlas-list-col .panel-header-row .btn-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
-.atlas-list-col .panel-header-row .btn-group button { width: 100%; text-align: center; padding: 7px 6px; white-space: nowrap; }
-.plan-item { display: grid !important; grid-template-columns: 56px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: 10px; row-gap: 8px; padding: 11px; background: #12161e; border-radius: 12px; }
-.plan-item.selected { background: linear-gradient(180deg, #1b1e28 0%, #151822 100%); box-shadow: inset 3px 0 0 var(--red); }
-.plan-item .ex-thumb { grid-column: 1; grid-row: 1; width: 56px; height: 40px; border-radius: 8px; }
-.plan-item-main { grid-column: 2; grid-row: 1; min-width: 0; }
-.plan-item-main h4 { margin: 0 0 3px; font-size: 13.5px; line-height: 1.3; color: #f4f6fa; word-break: break-word; }
-.plan-item-meta { font-size: 11px; line-height: 1.3; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.plan-item-actions { grid-column: 1 / -1; grid-row: 2; display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; width: 100%; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
-.plan-item-actions .mini-act { width: 100%; min-width: 0 !important; min-height: 30px !important; padding: 4px 0; display: grid; place-items: center; font-size: 12px; background: #0e1117; border-radius: 7px; }
-.plan-item-actions .mini-act[data-act="del"]:hover { border-color: #ff453a; color: #ff6961; background: rgba(255, 59, 48, 0.12); }
-@media (min-width: 1024px) { .atlas-workout-grid { grid-template-columns: 310px minmax(340px, 1fr) 360px; } }
-@media (max-width: 767px) { .plan-item-actions .mini-act { min-height: 36px !important; } }
+.side-btn {
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.side-btn span {
+  width: 22px;
+  text-align: center;
+  flex-shrink: 0;
+  font-size: 15px;
+}
+.side-btn.active {
+  background: linear-gradient(90deg, rgba(255, 59, 48, 0.2) 0%, rgba(255, 59, 48, 0.07) 100%);
+  border-color: rgba(255, 59, 48, 0.45);
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.side-plan-card {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: linear-gradient(180deg, #161a24 0%, #11141c 100%);
+}
+
+/* Left Workout Column Header & 3-Button Bar */
+.atlas-list-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.atlas-list-col .panel-header-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 4px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.atlas-list-col .panel-header-row .btn-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.atlas-list-col .panel-header-row .btn-group button {
+  width: 100%;
+  text-align: center;
+  padding: 7px 6px;
+  white-space: nowrap;
+}
+
+/* Clean 2-Row Card Layout for Left Exercise List (.plan-item) */
+.plan-item {
+  display: grid !important;
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 8px;
+  padding: 11px;
+  background: #12161e;
+  border-radius: 12px;
+}
+.plan-item.selected {
+  background: linear-gradient(180deg, #1b1e28 0%, #151822 100%);
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.plan-item .ex-thumb {
+  grid-column: 1;
+  grid-row: 1;
+  width: 56px;
+  height: 40px;
+  border-radius: 8px;
+}
+.plan-item-main {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+.plan-item-main h4 {
+  margin: 0 0 3px;
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: #f4f6fa;
+  word-break: break-word;
+}
+.plan-item-meta {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.plan-item-actions {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.plan-item-actions .mini-act {
+  width: 100%;
+  min-width: 0 !important;
+  min-height: 30px !important;
+  padding: 4px 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  background: #0e1117;
+  border-radius: 7px;
+}
+.plan-item-actions .mini-act[data-act="del"]:hover {
+  border-color: #ff453a;
+  color: #ff6961;
+  background: rgba(255, 59, 48, 0.12);
+}
+
+@media (min-width: 1024px) {
+  .atlas-workout-grid {
+    grid-template-columns: 310px minmax(340px, 1fr) 360px;
+  }
+}
+@media (max-width: 767px) {
+  .plan-item-actions .mini-act {
+    min-height: 36px !important;
+  }
+}
+
 
 /* === USER LOGIN PILL & ACCOUNT MODAL === */
-.sg-user-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: #f2f4f8; background: rgba(255, 59, 48, 0.14); border: 1px solid rgba(255, 59, 48, 0.42); padding: 6px 10px; border-radius: 99px; max-width: 118px; }
+.sg-user-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 700; color: #f2f4f8;
+  background: rgba(255, 59, 48, 0.14); border: 1px solid rgba(255, 59, 48, 0.42);
+  padding: 6px 10px; border-radius: 99px; max-width: 118px;
+}
 .sg-user-pill .sg-user-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-auth-card { display: flex; flex-direction: column; gap: 10px; }
-.sg-auth-badge { background: rgba(255, 59, 48, 0.12); border: 1px solid rgba(255, 59, 48, 0.35); color: #ff8a80; padding: 8px 11px; border-radius: 10px; font-size: 12.5px; }
+.sg-auth-badge {
+  background: rgba(255, 59, 48, 0.12); border: 1px solid rgba(255, 59, 48, 0.35);
+  color: #ff8a80; padding: 8px 11px; border-radius: 10px; font-size: 12.5px;
+}
 .sg-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
 .sg-auth-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .sg-auth-actions .btn-primary { flex: 1; }
 .sg-auth-msg { font-size: 12px; min-height: 16px; color: var(--muted); }
 .sg-auth-msg.err { color: #ff6961; font-weight: 600; }
 .sg-auth-msg.ok { color: var(--green); font-weight: 600; }
-.sg-layout-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 6px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+
+/* === CUSTOMIZABLE HOME LAYOUT PRESET BAR === */
+.sg-layout-bar {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 10px; padding: 6px 10px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+}
 .sg-layout-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; flex-shrink: 0; }
-.sg-layout-pills { display: flex; gap: 5px; overflow-x: auto; flex: 1; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.sg-layout-pills {
+  display: flex; gap: 5px; overflow-x: auto; flex: 1;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
 .sg-layout-pills::-webkit-scrollbar { display: none; }
-.sg-layout-pill { background: #0e1116; color: var(--muted); border: 1px solid var(--border); border-radius: 99px; padding: 5px 11px; font-size: 11.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0; cursor: pointer; }
-.sg-layout-pill.active { background: var(--red-soft); border-color: var(--red); color: #fff; }
-.sg-detail-contents { display: contents !important; background: transparent !important; border: none !important; padding: 0 !important; }
+.sg-layout-pill {
+  background: #0e1116; color: var(--muted); border: 1px solid var(--border);
+  border-radius: 99px; padding: 5px 11px; font-size: 11.5px; font-weight: 700;
+  white-space: nowrap; flex-shrink: 0; cursor: pointer;
+}
+.sg-layout-pill.active {
+  background: var(--red-soft); border-color: var(--red); color: #fff;
+}
+
+/* Split detail column cleanly into Demo card + Logger card */
+.sg-detail-contents {
+  display: contents !important;
+  background: transparent !important; border: none !important; padding: 0 !important;
+}
 .sg-demo-card, .sg-logger-card { min-width: 0; }
-.atlas-workout-grid[data-home-layout="classic"] { display: grid; grid-template-columns: 1fr; gap: 12px; }
+
+/* --- PRESET 1: CLASSIC --- */
+.atlas-workout-grid[data-home-layout="classic"] {
+  display: grid; grid-template-columns: 1fr; gap: 12px;
+}
 @media (min-width: 1024px) {
-  .atlas-workout-grid[data-home-layout="classic"] { grid-template-columns: 310px minmax(340px, 1fr) 360px; grid-template-areas: "list stage demo" "list stage logger"; align-items: start; }
+  .atlas-workout-grid[data-home-layout="classic"] {
+    grid-template-columns: 310px minmax(340px, 1fr) 360px;
+    grid-template-areas:
+      "list stage demo"
+      "list stage logger";
+    align-items: start;
+  }
   .atlas-workout-grid[data-home-layout="classic"] .atlas-list-col { grid-area: list; }
   .atlas-workout-grid[data-home-layout="classic"] .atlas-stage-col { grid-area: stage; }
   .atlas-workout-grid[data-home-layout="classic"] .sg-demo-card { grid-area: demo; }
   .atlas-workout-grid[data-home-layout="classic"] .sg-logger-card { grid-area: logger; }
 }
-.atlas-workout-grid[data-home-layout="demo-split"] { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-areas: "demo demo" "stage logger" "list list"; gap: 8px; align-items: start; }
+
+/* --- PRESET 2: 50/50 DEMO (Top 50% Big 2-Photo Form Demo · Bottom Left 50% Muscle · Bottom Right 50% Weight/Reps) --- */
+.atlas-workout-grid[data-home-layout="demo-split"] {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  grid-template-areas:
+    "demo demo"
+    "stage logger"
+    "list list";
+  gap: 8px;
+  align-items: start;
+}
 .atlas-workout-grid[data-home-layout="demo-split"] .sg-demo-card { grid-area: demo; padding: 10px; }
 .atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col { grid-area: stage; padding: 8px; }
 .atlas-workout-grid[data-home-layout="demo-split"] .sg-logger-card { grid-area: logger; padding: 8px; }
 .atlas-workout-grid[data-home-layout="demo-split"] .atlas-list-col { grid-area: list; }
-.atlas-workout-grid[data-home-layout="demo-split"] .sg-demo-card .diagram-real-img { max-height: 38dvh; width: 100%; object-fit: contain; background: #090b0f; }
+
+.atlas-workout-grid[data-home-layout="demo-split"] .sg-demo-card .diagram-real-img {
+  max-height: 38dvh; width: 100%; object-fit: contain; background: #090b0f;
+}
 .atlas-workout-grid[data-home-layout="demo-split"] .sg-demo-card .custom-img-row { display: none; }
 .atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .stage-body { grid-template-columns: 1fr !important; gap: 6px; }
-.atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .layer-switches, .atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .physics-hud { display: none; }
+.atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .layer-switches,
+.atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .physics-hud { display: none; }
 .atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .muscle-info-card { padding: 7px; font-size: 10.5px; gap: 3px; }
 .atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .mi-row:nth-child(n+4) { display: none; }
 .atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .view-pill { padding: 4px 6px; font-size: 10px; min-height: 28px !important; min-width: 0 !important; }
@@ -502,24 +753,66 @@ button { touch-action: manipulation; }
 .atlas-workout-grid[data-home-layout="demo-split"] .sg-logger-card .kpi-box { padding: 5px 3px; }
 .atlas-workout-grid[data-home-layout="demo-split"] .sg-logger-card .kpi-box strong { font-size: 11px; }
 .atlas-workout-grid[data-home-layout="demo-split"] .sg-logger-card .mini-chart-box { display: none; }
-.atlas-workout-grid[data-home-layout="demo-split"] .set-table-head, .atlas-workout-grid[data-home-layout="demo-split"] .set-row { grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr) 30px !important; gap: 3px !important; }
-.atlas-workout-grid[data-home-layout="demo-split"] .set-table-head span:nth-child(4), .atlas-workout-grid[data-home-layout="demo-split"] .set-table-head span:nth-child(5), .atlas-workout-grid[data-home-layout="demo-split"] .set-row .set-rpe, .atlas-workout-grid[data-home-layout="demo-split"] .set-row .set-note { display: none !important; }
-.atlas-workout-grid[data-home-layout="demo-split"] .set-row input { padding: 5px 3px !important; font-size: 13px !important; min-height: 32px !important; text-align: center; }
-.atlas-workout-grid[data-home-layout="demo-split"] .set-done-btn { min-width: 28px !important; min-height: 32px !important; padding: 0 !important; }
-.atlas-workout-grid[data-home-layout="visual-split"] { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-areas: "stage demo" "logger logger" "list list"; gap: 8px; align-items: start; }
+/* Compact 4-column Weight/Reps logger in 50% right half so inputs fit cleanly on mobile */
+.atlas-workout-grid[data-home-layout="demo-split"] .set-table-head,
+.atlas-workout-grid[data-home-layout="demo-split"] .set-row {
+  grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr) 30px !important;
+  gap: 3px !important;
+}
+.atlas-workout-grid[data-home-layout="demo-split"] .set-table-head span:nth-child(4),
+.atlas-workout-grid[data-home-layout="demo-split"] .set-table-head span:nth-child(5),
+.atlas-workout-grid[data-home-layout="demo-split"] .set-row .set-rpe,
+.atlas-workout-grid[data-home-layout="demo-split"] .set-row .set-note {
+  display: none !important;
+}
+.atlas-workout-grid[data-home-layout="demo-split"] .set-row input {
+  padding: 5px 3px !important; font-size: 13px !important; min-height: 32px !important; text-align: center;
+}
+.atlas-workout-grid[data-home-layout="demo-split"] .set-done-btn {
+  min-width: 28px !important; min-height: 32px !important; padding: 0 !important;
+}
+
+/* --- PRESET 3: VISUAL TOP (Top Left Muscle + Top Right Demo · Bottom Full Logger) --- */
+.atlas-workout-grid[data-home-layout="visual-split"] {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  grid-template-areas:
+    "stage demo"
+    "logger logger"
+    "list list";
+  gap: 8px;
+  align-items: start;
+}
 .atlas-workout-grid[data-home-layout="visual-split"] .atlas-stage-col { grid-area: stage; padding: 8px; }
 .atlas-workout-grid[data-home-layout="visual-split"] .sg-demo-card { grid-area: demo; padding: 8px; }
 .atlas-workout-grid[data-home-layout="visual-split"] .sg-logger-card { grid-area: logger; }
 .atlas-workout-grid[data-home-layout="visual-split"] .atlas-list-col { grid-area: list; }
 .atlas-workout-grid[data-home-layout="visual-split"] .atlas-stage-col .stage-body { grid-template-columns: 1fr !important; }
-.atlas-workout-grid[data-home-layout="visual-split"] .atlas-stage-col .muscle-info-card, .atlas-workout-grid[data-home-layout="visual-split"] .atlas-stage-col .physics-hud, .atlas-workout-grid[data-home-layout="visual-split"] .sg-demo-card .custom-img-row { display: none; }
-.atlas-workout-grid[data-home-layout="fast-log"] { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-areas: "logger logger" "demo stage" "list list"; gap: 8px; align-items: start; }
+.atlas-workout-grid[data-home-layout="visual-split"] .atlas-stage-col .muscle-info-card,
+.atlas-workout-grid[data-home-layout="visual-split"] .atlas-stage-col .physics-hud,
+.atlas-workout-grid[data-home-layout="visual-split"] .sg-demo-card .custom-img-row { display: none; }
+
+/* --- PRESET 4: FAST LOG (Top Full Weight & Reps Logger · Bottom Demo + Muscle) --- */
+.atlas-workout-grid[data-home-layout="fast-log"] {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  grid-template-areas:
+    "logger logger"
+    "demo stage"
+    "list list";
+  gap: 8px;
+  align-items: start;
+}
 .atlas-workout-grid[data-home-layout="fast-log"] .sg-logger-card { grid-area: logger; }
 .atlas-workout-grid[data-home-layout="fast-log"] .sg-demo-card { grid-area: demo; padding: 8px; }
 .atlas-workout-grid[data-home-layout="fast-log"] .atlas-stage-col { grid-area: stage; padding: 8px; }
 .atlas-workout-grid[data-home-layout="fast-log"] .atlas-list-col { grid-area: list; }
 .atlas-workout-grid[data-home-layout="fast-log"] .atlas-stage-col .stage-body { grid-template-columns: 1fr !important; }
-.atlas-workout-grid[data-home-layout="fast-log"] .atlas-stage-col .muscle-info-card, .atlas-workout-grid[data-home-layout="fast-log"] .atlas-stage-col .physics-hud, .atlas-workout-grid[data-home-layout="fast-log"] .sg-demo-card .custom-img-row { display: none; }
+.atlas-workout-grid[data-home-layout="fast-log"] .atlas-stage-col .muscle-info-card,
+.atlas-workout-grid[data-home-layout="fast-log"] .atlas-stage-col .physics-hud,
+.atlas-workout-grid[data-home-layout="fast-log"] .sg-demo-card .custom-img-row { display: none; }
+
+
 /* === PURE VEG DIET SECTION & 5-TAB MOBILE NAV === */
 .bottom-nav.nav-5 { grid-template-columns: repeat(5, 1fr) !important; }
 .bottom-nav.nav-5 .nav-btn { font-size: 10px; padding: 4px 2px; }
@@ -569,3 +862,402 @@ button { touch-action: manipulation; }
 .diet-macro-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; background: #0e1116; border: 1px solid var(--border); border-radius: 9px; padding: 7px 6px; text-align: center; font-size: 11px; color: var(--muted); }
 .diet-macro-strip b { display: block; color: #fff; font-size: 12.5px; }
 .diet-tip { font-size: 11.5px; color: var(--muted); line-height: 1.4; background: rgba(255,255,255,0.03); padding: 7px 9px; border-radius: 8px; }
+
+/* === RECIPE MODAL & VIRAL INSTA SPECIALS === */
+.diet-card-acts { display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
+.diet-card-acts button { white-space: nowrap; }
+.insta-tab-btn { border-color: rgba(255, 107, 53, 0.45) !important; }
+.insta-tab-btn.active { background: linear-gradient(135deg, #ff3b30, #ff7b00) !important; color: #fff !important; }
+.diet-insta-hero { border-color: rgba(255, 107, 53, 0.35); background: linear-gradient(135deg, rgba(255, 59, 48, 0.09), rgba(255, 149, 0, 0.06)); margin-bottom: 12px; }
+.diet-insta-hero h4 { margin: 0 0 4px; font-size: 15.5px; }
+.diet-food-card.insta-card { border-color: rgba(255, 123, 0, 0.35); }
+.dtag.insta { color: #ff9f0a; border-color: rgba(255, 159, 10, 0.45); background: rgba(255, 159, 10, 0.12); }
+.dtag.vibe { color: #ff6b9d; border-color: rgba(255, 107, 157, 0.4); background: rgba(255, 107, 157, 0.1); }
+.diet-plan-r { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.mini-rec-link { background: #1a202c; border: 1px solid var(--border); color: #fff; border-radius: 6px; padding: 2px 6px; font-size: 11px; cursor: pointer; }
+.diet-recipe-backdrop {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px);
+  display: none; align-items: flex-end; justify-content: center; z-index: 9999; padding: 12px;
+}
+.diet-recipe-backdrop.open { display: flex; }
+@media (min-width: 700px) { .diet-recipe-backdrop { align-items: center; } }
+.diet-recipe-sheet {
+  width: 100%; max-width: 560px; max-height: 86vh; overflow-y: auto;
+  background: var(--surface, #141820); border: 1px solid var(--border, #283042);
+  border-radius: 18px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+}
+.diet-recipe-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+.diet-recipe-sheet h3 { margin: 4px 0 4px; font-size: 18px; line-height: 1.25; }
+.diet-recipe-body { display: flex; flex-direction: column; gap: 12px; }
+.dr-sec h5 { margin: 0 0 6px; font-size: 13.5px; color: #fff; }
+.dr-list, .dr-steps { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.45; color: #d6dde8; }
+.diet-recipe-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border, #283042); }
+#dcRecipe { width: 100%; background: var(--surface-2, #0e1116); color: #fff; border: 1px solid var(--border, #283042); border-radius: 10px; padding: 9px 10px; font: inherit; resize: vertical; }
+
+/* === 1,244+ PHOTO RECIPE CARDS & MEAL-SLOT FILTER BAR === */
+.diet-meal-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.diet-meal-bar::-webkit-scrollbar { display: none; }
+.diet-meal-pill {
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0;
+  background: #141923; border: 1px solid var(--border); color: #dce3ee;
+  padding: 7px 11px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.diet-meal-pill span { background: rgba(255,255,255,0.1); padding: 1px 6px; border-radius: 99px; font-size: 10.5px; }
+.diet-meal-pill.active { background: var(--accent, #ff3b30); border-color: var(--accent, #ff3b30); color: #fff; }
+.diet-meal-pill.active span { background: rgba(0,0,0,0.28); }
+
+.diet-food-card { padding: 0 !important; overflow: hidden; }
+.diet-card-photo { position: relative; width: 100%; aspect-ratio: 16 / 10; background: #0c0f15; overflow: hidden; cursor: pointer; }
+.diet-card-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.25s ease; }
+.diet-food-card:hover .diet-card-photo img { transform: scale(1.03); }
+.dphoto-pro {
+  position: absolute; bottom: 8px; left: 8px;
+  background: rgba(10, 14, 20, 0.85); backdrop-filter: blur(4px);
+  border: 1px solid rgba(48, 209, 88, 0.55); color: #7ef29a;
+  font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+}
+.dphoto-meal {
+  position: absolute; top: 8px; right: 8px;
+  background: rgba(10, 14, 20, 0.82); backdrop-filter: blur(4px);
+  border: 1px solid rgba(255,255,255,0.16); color: #fff;
+  font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+}
+.diet-card-body { padding: 11px 12px 12px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+.diet-card-body h4 { margin: 2px 0 0; font-size: 14.5px; line-height: 1.3; }
+.diet-card-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: auto; padding-top: 2px; }
+.diet-more-wrap { display: flex; justify-content: center; padding: 16px 0 8px; }
+
+.diet-recipe-sheet { padding: 0 !important; overflow: hidden; display: flex; flex-direction: column; }
+.dr-photo-wrap { position: relative; width: 100%; height: 200px; flex-shrink: 0; background: #0c0f15; }
+.dr-photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dr-photo-close {
+  position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(0,0,0,0.72); border: 1px solid rgba(255,255,255,0.25); color: #fff;
+  font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.dr-photo-badges { position: absolute; bottom: 8px; left: 10px; right: 10px; }
+.dr-inner { padding: 14px 16px 16px; overflow-y: auto; }
+.dtag.meal { color: #ffd60a; border-color: rgba(255, 214, 10, 0.45); background: rgba(10,14,20,0.8); }
+
+/* === POWER FEATURES: AMOLED, ACCENTS, HEATMAP, WEEKLY PLANNER, MACRO GAP & BACKUP === */
+body.amoled-mode {
+  --bg: #000000;
+  --surface: #07080a;
+  --surface-2: #0f1116;
+  --border: #1b2029;
+}
+body.amoled-mode .topbar,
+body.amoled-mode .bottom-nav,
+body.amoled-mode .side-nav {
+  background: #000000 !important;
+}
+body[data-accent="gold"] .btn-primary,
+body[data-accent="gold"] .diet-meal-pill.active {
+  color: #111 !important;
+}
+
+.sg-top-pill {
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+  border-radius: 99px; padding: 5px 10px; font-size: 12px; font-weight: 700;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+}
+.sg-top-pill:hover { border-color: var(--red); }
+
+.sg-gap-card { border-color: rgba(48, 209, 88, 0.32); }
+.sg-gap-list { display: flex; flex-direction: column; gap: 8px; }
+.sg-gap-item {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px;
+}
+.sg-gap-item img { width: 52px; height: 42px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+.sg-gap-info { flex: 1; min-width: 0; }
+.sg-gap-info strong { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.sg-week-slots { display: flex; flex-direction: column; gap: 10px; }
+.sg-week-slot { background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 10px; }
+.sg-week-slot-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+.sg-hm-card { margin-bottom: 12px; }
+.sg-hm-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.sg-hm-kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 6px; text-align: center; }
+.sg-hm-kpi strong { display: block; font-size: 16px; color: #fff; }
+.sg-hm-kpi span { font-size: 10.5px; color: var(--muted); }
+.sg-hm-scroll { overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+.sg-hm-grid {
+  display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 11px);
+  gap: 3px; width: max-content;
+}
+.sg-hm-cell {
+  width: 11px; height: 11px; border-radius: 2.5px; border: none; padding: 0; cursor: pointer;
+}
+.sg-hm-cell.lvl-0, .sg-hm-dot.lvl-0 { background: #1c222d; }
+.sg-hm-cell.lvl-1, .sg-hm-dot.lvl-1 { background: #0a84ff; }
+.sg-hm-cell.lvl-2, .sg-hm-dot.lvl-2 { background: #ffd60a; }
+.sg-hm-cell.lvl-3, .sg-hm-dot.lvl-3 { background: #30d158; }
+.sg-hm-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.sg-hm-legend { display: flex; gap: 8px; font-size: 11px; color: var(--muted); }
+.sg-hm-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.sg-hm-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+
+.sg-pm-sec { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.sg-pm-sec:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.sg-pm-sec h5 { margin: 0 0 8px; font-size: 13px; color: #fff; }
+.sg-accent-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+.sg-acc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+  border-radius: 10px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.sg-acc-btn i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.sg-acc-btn.active-opt, .active-opt { border-color: var(--red) !important; background: var(--red-soft) !important; color: #fff !important; }
+.sg-backup-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.sg-import-lbl { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; text-align: center; }
+
+/* === MOBILE-FIRST UI FIX, TYPOGRAPHY & PWA SAFE-AREA POLISH (v2.6) === */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  line-height: 1.42;
+}
+/* Prevent grid/flex blowout everywhere */
+.atlas-shell, .atlas-main, .tab-panel, .card, .atlas-workout-grid > *,
+.diet-calc-row > *, .body-form-grid > *, .filter-row > *, .sg-gap-item {
+  min-width: 0;
+}
+/* Crisp tabular numbers for all weights, reps, macros & timers */
+.kpi-box strong, .diet-macro-strip b, .sg-hm-kpi strong, .diet-bar-top strong, .set-row input {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1023px) {
+  /* Bottom-nav safe clearance so last card is never hidden behind nav bar */
+  .atlas-main {
+    padding: 10px 10px calc(88px + env(safe-area-inset-bottom)) 10px !important;
+  }
+  .topbar {
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px 10px !important;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .brand { gap: 7px; min-width: 0; flex-shrink: 1; }
+  .brand h1 {
+    font-size: 13.5px !important;
+    letter-spacing: 0.06em !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-sub { display: none !important; }
+  .topbar-actions {
+    display: flex; align-items: center; gap: 5px !important;
+    flex-shrink: 0; flex-wrap: nowrap;
+  }
+  .topbar-actions .icon-btn,
+  .topbar-actions .sg-top-pill,
+  .topbar-actions .sg-user-chip {
+    min-height: 34px !important;
+    height: 34px;
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+    white-space: nowrap;
+  }
+  .topbar-actions .icon-btn { width: 34px; padding: 0 !important; display: grid; place-items: center; }
+
+  /* Fluid mobile headings & generous tap targets */
+  .panel-header-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+  }
+  .panel-header-row h2 { font-size: clamp(17px, 4.8vw, 20px) !important; line-height: 1.25; }
+  .section-subhead { flex-wrap: wrap; gap: 6px; }
+  .card { padding: 12px !important; border-radius: 13px; }
+
+  /* Day strip: smooth horizontal swipeable pills instead of crushed 7-col grid */
+  .day-strip {
+    display: flex !important;
+    overflow-x: auto;
+    gap: 6px !important;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .day-strip::-webkit-scrollbar { display: none; }
+  .day-pill {
+    flex: 0 0 auto;
+    min-width: 58px;
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+  }
+
+  /* Clean 4-column set logger across ALL mobile presets so inputs never clip */
+  .set-table-head, .set-row {
+    grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 36px !important;
+    gap: 5px !important;
+  }
+  .set-table-head span:nth-child(4),
+  .set-table-head span:nth-child(5),
+  .set-row .set-rpe,
+  .set-row .set-note {
+    display: none !important;
+  }
+  .set-row input {
+    width: 100%;
+    min-width: 0;
+    padding: 6px 4px !important;
+    font-size: 15px !important;
+    min-height: 36px !important;
+  }
+
+  /* Bulletproof 50/50 Demo Split on 360px-430px phones */
+  .atlas-workout-grid[data-home-layout="demo-split"] {
+    gap: 7px !important;
+  }
+  .atlas-workout-grid[data-home-layout="demo-split"] > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden;
+  }
+  .atlas-workout-grid[data-home-layout="demo-split"] .sg-logger-card {
+    padding: 8px !important;
+  }
+  .atlas-workout-grid[data-home-layout="demo-split"] .sg-logger-card h3,
+  .atlas-workout-grid[data-home-layout="demo-split"] .sg-logger-card h4 {
+    font-size: 12.5px !important;
+  }
+  .atlas-workout-grid[data-home-layout="demo-split"] .set-row input {
+    font-size: 13.5px !important;
+    padding: 4px 2px !important;
+    min-height: 32px !important;
+  }
+
+  /* 5-tab bottom nav with safe-area padding & crisp readability in EN/HI/GU */
+  .bottom-nav {
+    padding: 6px 4px max(8px, env(safe-area-inset-bottom)) 4px !important;
+    background: rgba(13, 16, 22, 0.96);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+  }
+  .bottom-nav.nav-5 .nav-btn {
+    font-size: 10px !important;
+    line-height: 1.15;
+    padding: 4px 2px !important;
+    gap: 2px;
+    min-height: 46px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bottom-nav.nav-5 .nav-btn span { font-size: 17px !important; }
+
+  /* Floating rest timer sits cleanly above bottom nav */
+  .rest-drawer {
+    bottom: calc(66px + env(safe-area-inset-bottom)) !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+  }
+
+  /* Diet & Progress mobile spacing */
+  .diet-plan-head { flex-direction: column; align-items: stretch; }
+  .diet-plan-head button { width: 100%; }
+  .diet-card-photo { aspect-ratio: 16 / 9; }
+  .diet-macro-strip { font-size: 10.5px; padding: 6px 4px; }
+  .diet-macro-strip b { font-size: 12px; }
+  .diet-recipe-backdrop { padding: 0 !important; }
+  .diet-recipe-sheet {
+    border-radius: 18px 18px 0 0 !important;
+    max-height: 90dvh !important;
+    padding-bottom: env(safe-area-inset-bottom) !important;
+  }
+}
+
+@media (max-width: 440px) {
+  .sg-hm-stats { grid-template-columns: repeat(2, 1fr) !important; }
+  .diet-calc-row { grid-template-columns: 1fr !important; }
+  .sg-backup-grid { grid-template-columns: 1fr !important; }
+  .kpi-row { gap: 5px !important; }
+  .kpi-box strong { font-size: 13px !important; }
+}
+
+/* === MOBILE UI BUGFIX PATCH (v2.6.1): TOPBAR SQUISH, SPLIT OVERFLOW & MODAL SCROLL === */
+@media (max-width: 1023px) {
+  /* Fix #btnRestToggle and #btnMobileUser being squished to 34px by .icon-btn */
+  .topbar-actions { gap: 4px !important; }
+  .topbar-actions .icon-btn,
+  .topbar-actions .sg-top-pill {
+    width: auto !important;
+    min-width: 32px;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 7px !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 11px !important;
+    line-height: 1;
+  }
+  #btnSettings, #sgThemeBtn {
+    width: 32px !important;
+    padding: 0 !important;
+  }
+  #btnMobileUser {
+    width: 32px !important;
+    padding: 0 !important;
+  }
+  #btnMobileUser .sg-user-label {
+    display: none !important;
+  }
+  #btnRestToggle {
+    width: auto !important;
+    padding: 0 7px !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Prevent blowout in ALL 3 split presets (demo-split, visual-split, fast-log) */
+  .atlas-workout-grid[data-home-layout="demo-split"] > *,
+  .atlas-workout-grid[data-home-layout="visual-split"] > *,
+  .atlas-workout-grid[data-home-layout="fast-log"] > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden;
+  }
+
+  /* Keep 50/50 logger header & buttons clean inside narrow right pane */
+  .atlas-workout-grid[data-home-layout="demo-split"] .logger-head,
+  .atlas-workout-grid[data-home-layout="demo-split"] .section-subhead {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .atlas-workout-grid[data-home-layout="demo-split"] .kpi-box small,
+  .atlas-workout-grid[data-home-layout="demo-split"] .kpi-box span {
+    font-size: 9px !important;
+  }
+
+  /* Prevent horizontal tab pill wrapping on Diet & Weekly Planner */
+  .diet-subtab-bar button,
+  .sg-week-days button,
+  .filter-chips button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  /* Ensure all modals scroll cleanly inside phone viewports without clipping */
+  .modal-card, .sg-modal-card {
+    max-height: 88dvh !important;
+    overflow-y: auto !important;
+    width: 100% !important;
+    max-width: 520px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}

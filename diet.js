@@ -1,217 +1,780 @@
+// SanketGym Pure Veg Diet Hub — 1,244+ 100% Pure Veg Dishes (0% Egg · 0% Meat)
+// 306 Breakfast · 320 Lunch · 312 Dinner · 306 Instant Mid-Meal Cravings + Photos & Step-by-Step Recipes
 (() => {
   const DIET_STORAGE_PREFIX = 'sanketgym_diet_v1_';
+  const PAGE_SIZE = 24;
+
   function getActiveUser() {
-    try { const a = JSON.parse(localStorage.getItem('sanketgym_auth_v1') || 'null'); if (a && a.username) return a.username; } catch {}
+    try {
+      const a = JSON.parse(localStorage.getItem('sanketgym_auth_v1') || 'null');
+      if (a && a.username) return a.username;
+    } catch {}
     return 'sanket';
   }
+
   function todayKey() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  const PURE_VEG_FOODS = [
-    { id: 'soya_50', name: 'Soya Chunks (Dry Weight)', serving: '50g dry (boiled & squeezed)', p: 26, c: 16.5, f: 0.3, kcal: 173, cat: 'Anchors', source: 'home', vegan: true, complete: true, tip: 'Highest protein per rupee in India. Soak in warm salted water + pinch of hing for 20 min, squeeze well, cook in light masala.' },
-    { id: 'soya_100', name: 'Soya Chunks (100g Dry)', serving: '100g dry', p: 52, c: 33, f: 0.5, kcal: 345, cat: 'Anchors', source: 'home', vegan: true, complete: true, tip: 'Complete plant protein. Split across lunch & dinner if eating >50g/day.' },
-    { id: 'soya_granules', name: 'Soya Granules (Veg Keema)', serving: '50g dry cooked', p: 26, c: 16, f: 0.5, kcal: 172, cat: 'Anchors', source: 'home', vegan: true, complete: true, tip: 'Mix into poha, upma, pulao, or onion-tomato masala for fast high-protein meals.' },
-    { id: 'tofu_firm', name: 'Extra-Firm Tofu', serving: '150g block', p: 22, c: 3, f: 12, kcal: 210, cat: 'Anchors', source: 'store', vegan: true, complete: true, tip: 'Lower saturated fat than full-fat paneer. Pan-sear with turmeric, jeera & black pepper.' },
-    { id: 'tempeh', name: 'Tempeh (Fermented Soy)', serving: '100g', p: 20, c: 8, f: 11, kcal: 192, cat: 'Anchors', source: 'store', vegan: true, complete: true, tip: 'Fermented & gut-friendly complete protein. Slice thin and air-fry or pan-grill.' },
-    { id: 'seitan', name: 'Seitan (Vital Wheat Gluten)', serving: '100g cooked', p: 24, c: 6, f: 1.5, kcal: 135, cat: 'Anchors', source: 'store', vegan: true, complete: false, tip: 'Ultra-lean protein for cutting. Skip if gluten-intolerant.' },
-    { id: 'edamame', name: 'Shelled Edamame (Boiled)', serving: '150g cooked', p: 18, c: 13, f: 8, kcal: 182, cat: 'Anchors', source: 'store', vegan: true, complete: true, tip: 'Steam with rock salt & chilli flakes for a complete-protein gym snack.' },
-    { id: 'nutritional_yeast', name: 'Nutritional Yeast (Nooch)', serving: '2 tbsp (15g)', p: 8, c: 5, f: 0.5, kcal: 60, cat: 'Anchors', source: 'store', vegan: true, complete: true, tip: 'Cheesy flavor + Vitamin B12 boost. Sprinkle over tofu, dal, or salads.' },
-    { id: 'paneer_lowfat', name: 'Low-Fat Paneer (Toned/Skim Milk)', serving: '150g', p: 32, c: 6, f: 9, kcal: 235, cat: 'Dairy', source: 'home', vegan: false, complete: true, tip: 'Best cutting & lean-bulk dairy anchor. Make at home from skimmed milk + lemon juice or buy high-protein paneer.' },
-    { id: 'paneer_reg', name: 'Regular Homemade Paneer', serving: '100g', p: 18, c: 3.5, f: 20, kcal: 265, cat: 'Dairy', source: 'home', vegan: false, complete: true, tip: 'Great for bulking. Grill with spices & lemon or scramble as bhurji.' },
-    { id: 'hung_curd', name: 'Homemade Hung Curd (Strained Dahi)', serving: '200g', p: 18, c: 8, f: 7, kcal: 170, cat: 'Dairy', source: 'home', vegan: false, complete: true, tip: 'Strain homemade curd in a muslin cloth for 3-4 hours—doubles protein concentration!' },
-    { id: 'greek_yogurt', name: 'Plain Greek Yogurt (Non-Fat / High-Protein)', serving: '200g', p: 20, c: 8, f: 1, kcal: 120, cat: 'Dairy', source: 'store', vegan: false, complete: true, tip: 'Pick unsweetened plain packs. Add roasted seeds or fruit.' },
-    { id: 'dahi_bowl', name: 'Homemade Curd (Dahi)', serving: '200g (1 big bowl)', p: 8, c: 10, f: 6, kcal: 125, cat: 'Dairy', source: 'home', vegan: false, complete: true, tip: 'Probiotic digestion support alongside dal-roti or rajma-chawal.' },
-    { id: 'toned_milk', name: 'Toned / Skimmed Milk', serving: '300 ml (1 big glass)', p: 10, c: 15, f: 4.5, kcal: 140, cat: 'Dairy', source: 'home', vegan: false, complete: true, tip: 'Easy base for oats, haldi doodh at night, or mass-gainer shakes.' },
-    { id: 'chaas', name: 'Spiced Buttermilk (Chaas)', serving: '300 ml glass', p: 4, c: 6, f: 2, kcal: 58, cat: 'Dairy', source: 'home', vegan: false, complete: true, tip: 'Hydrating post-lunch digestive drink with roasted jeera & black salt.' },
-    { id: 'mozzarella_part', name: 'Part-Skim Mozzarella Cheese', serving: '50g', p: 12, c: 1.5, f: 8, kcal: 127, cat: 'Dairy', source: 'store', vegan: false, complete: true, tip: 'High protein density for sandwiches, chillas, or baked veg bowls.' },
-    { id: 'sattu_drink', name: 'Sattu (Roasted Gram Flour)', serving: '50g (3-4 tbsp)', p: 11, c: 30, f: 2.5, kcal: 190, cat: 'Dals & Legumes', source: 'home', vegan: true, complete: false, tip: '30-second desi protein drink: mix in chilled water with lemon, black salt & roasted jeera.' },
-    { id: 'moong_dal', name: 'Thick Yellow Moong Dal (Cooked)', serving: '1 big katori (60g dry)', p: 14.5, c: 36, f: 1, kcal: 210, cat: 'Dals & Legumes', source: 'home', vegan: true, complete: false, tip: 'Lightest, easiest-to-digest dal. Keep it thick (not watery) & pair with rice/roti.' },
-    { id: 'sprouted_moong', name: 'Sprouted Green Moong Chaat', serving: '150g sprouts', p: 12, c: 24, f: 0.6, kcal: 150, cat: 'Dals & Legumes', source: 'home', vegan: true, complete: false, tip: 'Sprouting boosts vitamin C & mineral absorption. Steam 3 min if raw sprouts bloat you.' },
-    { id: 'masoor_dal', name: 'Masoor Dal (Red Lentils)', serving: '60g dry cooked', p: 15, c: 36, f: 0.7, kcal: 212, cat: 'Dals & Legumes', source: 'home', vegan: true, complete: false, tip: 'Fast-cooking dal rich in iron and folate.' },
-    { id: 'toor_dal', name: 'Toor / Arhar Dal', serving: '60g dry cooked', p: 13.5, c: 37, f: 1, kcal: 210, cat: 'Dals & Legumes', source: 'home', vegan: true, complete: false, tip: 'Classic daily home dal; pair with brown/white rice for a complete amino acid profile.' },
-    { id: 'urad_dal', name: 'Black Urad Dal', serving: '60g dry cooked', p: 14.5, c: 35, f: 1, kcal: 208, cat: 'Dals & Legumes', source: 'home', vegan: true, complete: false, tip: 'Dense slow-digesting legume; skip heavy butter/cream for lean gains.' },
-    { id: 'rajma', name: 'Rajma (Kidney Beans, Cooked)', serving: '150g cooked (~50g dry)', p: 12.5, c: 32, f: 0.8, kcal: 185, cat: 'Dals & Legumes', source: 'home', vegan: true, complete: false, tip: 'Soak overnight and pressure-cook well. Classic Rajma + Rice forms complete protein.' },
-    { id: 'chole', name: 'Kabuli Chole (Chickpeas, Cooked)', serving: '150g cooked', p: 13, c: 40, f: 3.5, kcal: 245, cat: 'Dals & Legumes', source: 'home', vegan: true, complete: false, tip: 'Great complex carbs + protein for heavy leg-day lunch.' },
-    { id: 'kala_chana_boiled', name: 'Boiled Kala Chana (Black Chickpeas)', serving: '150g cooked', p: 13.5, c: 38, f: 3, kcal: 235, cat: 'Dals & Legumes', source: 'home', vegan: true, complete: false, tip: 'Toss with chopped onion, tomato, coriander & lemon for a filling pre-workout bowl.' },
-    { id: 'roasted_chana', name: 'Roasted Kala Chana (Bhuna Chana)', serving: '50g handful', p: 10, c: 29, f: 2.5, kcal: 180, cat: 'Dals & Legumes', source: 'store', vegan: true, complete: false, tip: 'Zero-prep portable gym snack. Keep a jar in your bag or desk.' },
-    { id: 'besan', name: 'Besan (Gram Flour)', serving: '60g dry (2 chillas)', p: 13.5, c: 35, f: 3.5, kcal: 225, cat: 'Dals & Legumes', source: 'home', vegan: true, complete: false, tip: 'Use as a quick savory pancake base stuffed with grated paneer or veggies.' },
-    { id: 'green_peas', name: 'Boiled Green Peas (Matar)', serving: '150g', p: 8, c: 21, f: 0.6, kcal: 118, cat: 'Dals & Legumes', source: 'home', vegan: true, complete: false, tip: 'Add to paneer, soya, poha, or pulao for an easy +8g protein boost.' },
-    { id: 'meal_moong_chilla', name: 'Paneer-Stuffed Moong Dal Chilla (2 pcs)', serving: '2 chillas + 75g paneer', p: 31, c: 36, f: 11, kcal: 370, cat: 'Home Meals', source: 'home', vegan: false, complete: true, tip: 'Elite pure-veg breakfast! Blend soaked moong dal with ginger & green chilli, stuff with spiced low-fat paneer.' },
-    { id: 'meal_besan_chilla', name: 'Veggie Besan Chilla + Curd (2 pcs)', serving: '2 chillas + 150g dahi', p: 20, c: 42, f: 9, kcal: 330, cat: 'Home Meals', source: 'home', vegan: false, complete: true, tip: '10-minute home breakfast with onion, spinach, ajwain & fresh curd.' },
-    { id: 'meal_paneer_bhurji', name: 'Low-Oil Paneer Bhurji + 2 Rotis', serving: '150g low-fat paneer + 2 rotis', p: 36, c: 38, f: 11, kcal: 395, cat: 'Home Meals', source: 'home', vegan: false, complete: true, tip: 'Cook with 1 tsp oil/ghee, capsicum, onion & tomato for a clean post-workout dinner.' },
-    { id: 'meal_tofu_bhurji', name: 'Spiced Tofu Scramble + 2 Rotis (Vegan)', serving: '150g tofu + 2 rotis', p: 28, c: 36, f: 13, kcal: 375, cat: 'Home Meals', source: 'home', vegan: true, complete: true, tip: '100% dairy-free & egg-free bhurji—crumble firm tofu with turmeric, black salt & veggies.' },
-    { id: 'meal_soya_curry', name: 'Soya Chunk Masala + 1 Bowl Rice', serving: '50g dry soya + 150g cooked rice', p: 30, c: 58, f: 4, kcal: 390, cat: 'Home Meals', source: 'home', vegan: true, complete: true, tip: 'Budget muscle-building champion. High protein, low fat, fast glycogen refill.' },
-    { id: 'meal_soya_pulao', name: 'High-Protein Soya & Matar Pulao + Raita', serving: '1 big bowl + 100g dahi', p: 32, c: 62, f: 7, kcal: 440, cat: 'Home Meals', source: 'home', vegan: false, complete: true, tip: 'One-pot pressure-cooker meal with 50g soya chunks, green peas, basmati rice & jeera raita.' },
-    { id: 'meal_rajma_chawal', name: 'Rajma Chawal + 150g Dahi + Salad', serving: '1 full plate', p: 23, c: 76, f: 7, kcal: 465, cat: 'Home Meals', source: 'home', vegan: false, complete: true, tip: 'Classic North Indian complete-protein lunch; add 50g paneer on the side for 32g protein.' },
-    { id: 'meal_khichdi', name: 'High-Protein Moong Dal Khichdi + Curd', serving: '1 big bowl (2:1 dal:rice) + curd', p: 22, c: 58, f: 6, kcal: 375, cat: 'Home Meals', source: 'home', vegan: false, complete: true, tip: 'Use double moong dal to rice ratio for higher protein & easy night digestion.' },
-    { id: 'meal_pro_poha', name: 'High-Protein Soya-Peanut Poha', serving: '1 big bowl (30g soya granules)', p: 22, c: 52, f: 9, kcal: 380, cat: 'Home Meals', source: 'home', vegan: true, complete: true, tip: 'Upgrade regular poha by adding boiled soya granules, roasted peanuts & green peas.' },
-    { id: 'meal_palak_paneer', name: 'Home-Style Palak Paneer + 2 Rotis', serving: '150g paneer + spinach + 2 rotis', p: 34, c: 40, f: 14, kcal: 425, cat: 'Home Meals', source: 'home', vegan: false, complete: true, tip: 'Skip heavy cream; iron + calcium + complete protein in one comforting meal.' },
-    { id: 'meal_oats_upma', name: 'Savory Oats Upma with Peanuts & Peas', serving: '60g oats + veggies + 15g peanuts', p: 14, c: 48, f: 10, kcal: 340, cat: 'Home Meals', source: 'home', vegan: true, complete: false, tip: 'Fast Indian-style savory oats with mustard seeds, curry leaves & lemon.' },
-    { id: 'meal_paneer_tikka', name: 'Air-Fried / Tawa Paneer Tikka', serving: '150g paneer + hung curd marinade', p: 34, c: 9, f: 13, kcal: 290, cat: 'Home Meals', source: 'home', vegan: false, complete: true, tip: 'Marinate paneer cubes in hung curd, besan (1 tsp), haldi & garam masala; grill on tawa.' },
-    { id: 'oats_60', name: 'Rolled Oats (Dry)', serving: '60g dry', p: 8, c: 40, f: 4, kcal: 228, cat: 'Grains & Carbs', source: 'home', vegan: true, complete: false, tip: 'Sustained pre-workout energy; cook with milk/soy milk or blend into smoothies.' },
-    { id: 'roti_2', name: 'Whole Wheat Rotis (Phulka)', serving: '2 medium rotis (60g atta)', p: 7, c: 42, f: 1, kcal: 205, cat: 'Grains & Carbs', source: 'home', vegan: true, complete: false, tip: 'Mix 20% besan or soya flour into atta for extra protein per roti.' },
-    { id: 'rice_200', name: 'Steamed Rice (White/Brown)', serving: '200g cooked (1 bowl)', p: 5, c: 54, f: 0.6, kcal: 250, cat: 'Grains & Carbs', source: 'home', vegan: true, complete: false, tip: 'Fast-digesting post-workout carbs to refill muscle glycogen.' },
-    { id: 'quinoa', name: 'Cooked Quinoa', serving: '185g cooked (1 cup)', p: 8, c: 39, f: 3.5, kcal: 222, cat: 'Grains & Carbs', source: 'store', vegan: true, complete: true, tip: 'Rare complete-protein grain; great rice swap for fat loss & high fiber.' },
-    { id: 'daliya', name: 'Broken Wheat (Daliya)', serving: '60g dry cooked', p: 7.5, c: 44, f: 1, kcal: 215, cat: 'Grains & Carbs', source: 'home', vegan: true, complete: false, tip: 'High-fiber slow-release carb; cook sweet with milk or savory with moong dal.' },
-    { id: 'sweet_potato', name: 'Boiled Sweet Potato (Shakarkandi)', serving: '150g', p: 2.5, c: 30, f: 0.2, kcal: 130, cat: 'Grains & Carbs', source: 'home', vegan: true, complete: false, tip: 'Clean pre-workout carb with potassium and chaat masala.' },
-    { id: 'banana', name: 'Banana (Pre-Workout)', serving: '1 large banana (~120g)', p: 1.3, c: 27, f: 0.4, kcal: 108, cat: 'Grains & Carbs', source: 'home', vegan: true, complete: false, tip: 'Eat 30 min before training with black coffee for clean gym energy.' },
-    { id: 'makhana', name: 'Roasted Makhana (Fox Nuts)', serving: '30g bowl', p: 3, c: 23, f: 0.3, kcal: 105, cat: 'Grains & Carbs', source: 'home', vegan: true, complete: false, tip: 'Dry-roast with haldi & rock salt for a guilt-free late-night crunch.' },
-    { id: 'peanuts', name: 'Roasted Peanuts (Singdana)', serving: '30g handful', p: 8, c: 5, f: 15, kcal: 175, cat: 'Nuts & Seeds', source: 'home', vegan: true, complete: false, tip: 'Budget bulking calories & healthy fats.' },
-    { id: 'peanut_butter', name: 'Unsweetened Natural Peanut Butter', serving: '2 tbsp (32g)', p: 8.5, c: 6, f: 16, kcal: 195, cat: 'Nuts & Seeds', source: 'store', vegan: true, complete: false, tip: 'Check label for 100% roasted peanuts only (no palm oil or added sugar).' },
-    { id: 'almonds', name: 'Soaked Almonds (Badam)', serving: '20g (~15-18 almonds)', p: 4.2, c: 4, f: 10, kcal: 116, cat: 'Nuts & Seeds', source: 'home', vegan: true, complete: false, tip: 'Vitamin E & magnesium for recovery; soak overnight.' },
-    { id: 'pumpkin_seeds', name: 'Roasted Pumpkin Seeds', serving: '30g (2 tbsp)', p: 9, c: 4, f: 14, kcal: 168, cat: 'Nuts & Seeds', source: 'store', vegan: true, complete: false, tip: 'Loaded with zinc & magnesium for testosterone & sleep quality.' },
-    { id: 'hemp_seeds', name: 'Hulled Hemp Seeds (Hemp Hearts)', serving: '30g (3 tbsp)', p: 9.5, c: 2.5, f: 14.5, kcal: 166, cat: 'Nuts & Seeds', source: 'store', vegan: true, complete: true, tip: 'Complete plant protein + omega-3s; sprinkle over oats, curd, or salads.' },
-    { id: 'chia_seeds', name: 'Soaked Chia Seeds', serving: '2 tbsp (25g)', p: 4.2, c: 10.5, f: 7.5, kcal: 122, cat: 'Nuts & Seeds', source: 'store', vegan: true, complete: true, tip: 'Soak 15 min in water/milk before eating; great fiber & omega-3 boost.' },
-    { id: 'whey_scoop', name: 'Whey Protein (Concentrate / Isolate)', serving: '1 scoop (33g) in water', p: 24, c: 3, f: 1.5, kcal: 122, cat: 'Supplements', source: 'shake', vegan: false, complete: true, tip: '100% pure veg (milk-derived, green dot). Fastest post-workout protein filler.' },
-    { id: 'plant_protein', name: 'Pea + Brown Rice Plant Protein', serving: '1 scoop (35g) in water', p: 24, c: 4, f: 2, kcal: 130, cat: 'Supplements', source: 'shake', vegan: true, complete: true, tip: '100% vegan, dairy-free complete amino profile. Great if lactose-sensitive.' },
-    { id: 'soy_isolate', name: 'Soy Protein Isolate Powder', serving: '1 scoop (30g)', p: 26, c: 1, f: 0.5, kcal: 112, cat: 'Supplements', source: 'shake', vegan: true, complete: true, tip: 'Ultra-lean, budget-friendly complete plant protein isolate.' },
-    { id: 'soy_milk', name: 'Unsweetened Soy Milk', serving: '250 ml glass', p: 8, c: 4, f: 4, kcal: 85, cat: 'Supplements', source: 'store', vegan: true, complete: true, tip: 'Highest-protein plant milk—use in coffee, oats, or smoothies.' },
-    { id: 'mass_shake_home', name: 'Homemade Pure Veg Mass Gainer Shake', serving: '300ml milk + 60g oats + 1 banana + 2 tbsp PB', p: 27, c: 88, f: 24, kcal: 675, cat: 'Supplements', source: 'shake', vegan: false, complete: true, tip: 'Clean whole-food bulking shake (add 1 scoop whey to jump to 51g protein!).' },
-    { id: 'veg_protein_bar', name: 'Pure Veg High-Protein Bar (Store)', serving: '1 bar (60g)', p: 20, c: 22, f: 7, kcal: 230, cat: 'Supplements', source: 'store', vegan: false, complete: true, tip: 'Check green veg dot & low added sugar for travel or office days.' }
-  ];
+  function getCatalog() {
+    return Array.isArray(window.SANKETGYM_PURE_VEG_CATALOG) ? window.SANKETGYM_PURE_VEG_CATALOG : [];
+  }
 
+  function getPhotoUrl(key) {
+    const map = window.DIET_PHOTOS || {};
+    return map[key] || map.curry || '';
+  }
+
+  const MEAL_LABELS = {
+    breakfast: '🌅 Breakfast',
+    lunch: '☀️ Lunch',
+    dinner: '🌙 Dinner',
+    snack: '⚡ Craving'
+  };
+
+  // 8 Full-Day Pure Veg Meal Plans
   const FULL_DAY_PLANS = [
-    { id: 'home_muscle', title: 'Home-Cooked Muscle Gain (No Supplements)', tag: '🏠 100% Home · ~118g Protein · ~2,180 kcal', desc: 'Pure Indian home kitchen plan—zero protein powder, zero eggs. Hits ~118g protein using paneer, soya, dal, sattu & curd.', foodIds: ['meal_moong_chilla', 'toned_milk', 'meal_rajma_chawal', 'roasted_chana', 'banana', 'hung_curd', 'sattu_drink', 'meal_soya_curry'] },
-    { id: 'home_cut', title: 'Pure Veg Fat Loss / Shred', tag: '🔥 High-Protein Cut · ~115g Protein · ~1,610 kcal', desc: 'High protein, controlled calories, high fiber to burn fat while protecting muscle mass.', foodIds: ['meal_besan_chilla', 'sprouted_moong', 'paneer_lowfat', 'roti_2', 'makhana', 'greek_yogurt', 'soya_50', 'green_peas'] },
-    { id: 'budget_hostel', title: 'Budget Student / Hostel Pure Veg', tag: '💰 Lowest Cost · ~105g Protein · ~2,060 kcal', desc: 'Maximum protein per rupee using soya chunks, sattu, roasted chana, peanuts, toned milk & home dal-rice.', foodIds: ['meal_pro_poha', 'toned_milk', 'moong_dal', 'rice_200', 'dahi_bowl', 'roasted_chana', 'peanuts', 'sattu_drink', 'soya_50'] },
-    { id: 'hard_bulk', title: 'Clean Pure Veg Mass Bulk', tag: '💪 Hard Gainer · ~142g Protein · ~2,860 kcal', desc: 'Calorie-dense whole foods and homemade mass shake for steady strength & muscle gain.', foodIds: ['mass_shake_home', 'meal_moong_chilla', 'meal_rajma_chawal', 'paneer_reg', 'almonds', 'banana', 'meal_soya_pulao', 'toned_milk'] },
-    { id: 'store_hybrid', title: 'Busy Schedule + Store / Whey Hybrid', tag: '🛒 Fast Prep · ~145g Protein · ~2,050 kcal', desc: 'Combines home meals with ready store-bought Greek yogurt, tofu/paneer & 1 scoop whey/plant protein.', foodIds: ['oats_60', 'whey_scoop', 'pumpkin_seeds', 'greek_yogurt', 'meal_paneer_tikka', 'roti_2', 'edamame', 'meal_tofu_bhurji'] },
-    { id: 'pure_vegan', title: '100% Vegan / Dairy-Free Pure Veg', tag: '🌱 Zero Dairy · Zero Egg · ~122g Protein · ~2,090 kcal', desc: 'Completely plant-based muscle plan powered by soya, tofu, tempeh, dals, quinoa, seeds & plant protein.', foodIds: ['oats_60', 'soy_milk', 'hemp_seeds', 'masoor_dal', 'quinoa', 'edamame', 'roasted_chana', 'plant_protein', 'tempeh', 'rice_200'] }
+    {
+      id: 'insta_tasty_day',
+      title: '🔥 Zero-Boring-Food "Insta Specials" Day',
+      tag: '🔥 Taste + Diet · ~160g Protein · ~1,970 kcal',
+      desc: 'Tiramisu oats, Tandoori Paneer Wrap, Soya Seekh Kabab, Creamy Paneer Pasta & 2-Min Chocolate Mousse!',
+      foodIds: ['insta_tiramisu_oats', 'insta_paneer_wrap', 'insta_soya_popcorn', 'insta_paneer_pasta', 'insta_choco_mousse']
+    },
+    {
+      id: 'kabab_sandwich_day',
+      title: '🥪 Chickpea Sandwich & Soya Kabab High-Protein Day',
+      tag: '🔥 Street & Cafe · ~145g Protein · ~1,860 kcal',
+      desc: 'Tandoori Chickpea-Paneer Sandwich, Soya Pulao, Galouti Kabab, Tawa Soya Seekh Kabab & Sattu Cooler.',
+      foodIds: ['sig_tandoori_chickpea_paneer_sw', 'meal_soya_pulao', 'sig_soya_chana_galouti', 'sig_soya_seekh_kabab', 'sattu_drink']
+    },
+    {
+      id: 'desi_everyday_guj',
+      title: '🍛 Everyday Desi Home (Mag, Chana & Handvo)',
+      tag: '🏠 Normal Home Food · ~110g Protein · ~1,950 kcal',
+      desc: '100% normal Indian/Gujarati kitchen food—Dal Handvo, Khatta Mag, Fangaavela Mag Chaat, Kala Chana, Paneer Thepla & Kadhi-Khichdi.',
+      foodIds: ['desi_handvo', 'desi_khatta_mag', 'desi_fangaavela_mag', 'desi_kala_chana_masala', 'desi_paneer_thepla', 'desi_kadhi_khichdi']
+    },
+    {
+      id: 'home_muscle',
+      title: '🏠 Home-Cooked Muscle Gain (No Supplements)',
+      tag: '💪 100% Home · ~130g Protein · ~2,150 kcal',
+      desc: 'Pure Indian home kitchen plan—zero protein powder, zero eggs. Powered by moong chilla, rajma, paneer, soya & sattu.',
+      foodIds: ['meal_moong_chilla', 'meal_rajma_chawal', 'roasted_chana', 'sattu_drink', 'meal_paneer_bhurji']
+    },
+    {
+      id: 'home_cut',
+      title: '🔥 Pure Veg Fat Loss / Shred',
+      tag: '⚡ High-Protein Cut · ~122g Protein · ~1,480 kcal',
+      desc: 'High protein, controlled calories, high fiber to burn fat while protecting muscle mass.',
+      foodIds: ['desi_moong_dhokla', 'sig_hara_bhara_soya_kabab', 'desi_fangaavela_mag', 'insta_soya_chilli', 'sig_paneer_skewers', 'whey_scoop']
+    },
+    {
+      id: 'hard_bulk',
+      title: '💪 Clean Pure Veg Mass Bulk',
+      tag: '🏋️ Hard Gainer · ~155g Protein · ~2,650 kcal',
+      desc: 'Calorie-dense whole foods and homemade mass shake for steady strength & muscle gain.',
+      foodIds: ['mass_shake_home', 'meal_moong_chilla', 'meal_palak_paneer', 'sig_pb_stuffed_dates', 'insta_burrito_bowl']
+    }
   ];
 
   function loadDietState() {
-    try { const s = JSON.parse(localStorage.getItem(DIET_STORAGE_PREFIX + getActiveUser()) || 'null'); if (s) return s; } catch {}
+    const key = DIET_STORAGE_PREFIX + getActiveUser();
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || 'null');
+      if (saved) return saved;
+    } catch {}
     return { weightKg: 70, goal: 'recomp', customFoods: [], logsByDay: {}, waterByDay: {} };
   }
+
   let dietState = loadDietState();
-  function saveDietState() { try { localStorage.setItem(DIET_STORAGE_PREFIX + getActiveUser(), JSON.stringify(dietState)); } catch {} }
+
+  function saveDietState() {
+    const key = DIET_STORAGE_PREFIX + getActiveUser();
+    try { localStorage.setItem(key, JSON.stringify(dietState)); } catch {}
+  }
+
   function calcTargets() {
     const w = Math.max(35, Math.min(180, parseFloat(dietState.weightKg) || 70));
     const g = dietState.goal || 'recomp';
     const mult = g === 'cut' ? 25 : g === 'recomp' ? 30 : g === 'bulk' ? 35 : 40;
     const pMult = g === 'cut' ? 1.8 : g === 'recomp' ? 1.7 : 1.6;
-    const kcal = Math.round(w * mult), p = Math.round(w * pMult), f = Math.round((kcal * 0.25) / 9), c = Math.max(60, Math.round((kcal - p * 4 - f * 9) / 4));
+    const kcal = Math.round(w * mult);
+    const p = Math.round(w * pMult);
+    const f = Math.round((kcal * 0.25) / 9);
+    const c = Math.max(60, Math.round((kcal - p * 4 - f * 9) / 4));
     return { kcal, p, c, f };
   }
-  function getAllFoods() { return [...(dietState.customFoods || []), ...PURE_VEG_FOODS]; }
+
+  function getAllFoods() {
+    return [...(dietState.customFoods || []), ...getCatalog()];
+  }
+
   function getTodayLog() {
     const k = todayKey();
     if (!dietState.logsByDay) dietState.logsByDay = {};
     if (!Array.isArray(dietState.logsByDay[k])) dietState.logsByDay[k] = [];
     return dietState.logsByDay[k];
   }
+
   function getTodayWater() {
     const k = todayKey();
     if (!dietState.waterByDay) dietState.waterByDay = {};
     return dietState.waterByDay[k] || 0;
   }
+
   function addFoodToToday(food) {
-    getTodayLog().push({ uid: Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: food.name, serving: food.serving, p: Number(food.p) || 0, c: Number(food.c) || 0, f: Number(food.f) || 0, kcal: Number(food.kcal) || 0 });
-    saveDietState(); renderDietToday();
-    window.alert(`Added ${food.name} (+${food.p}g protein)`);
+    const list = getTodayLog();
+    list.push({
+      uid: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      foodId: food.id,
+      name: food.name,
+      serving: food.serving,
+      p: Number(food.p) || 0,
+      c: Number(food.c) || 0,
+      f: Number(food.f) || 0,
+      kcal: Number(food.kcal) || 0
+    });
+    saveDietState();
+    renderDietToday();
+    if (typeof window.alert === 'function') {
+      window.alert(`Added ${food.name} (+${food.p}g protein)`);
+    }
   }
+
   function loadPlanToToday(plan) {
-    const all = getAllFoods(), list = getTodayLog();
-    plan.foodIds.forEach((fid) => { const f = all.find((x) => x.id === fid); if (f) list.push({ uid: Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: f.name, serving: f.serving, p: f.p, c: f.c, f: f.f, kcal: f.kcal }); });
-    saveDietState(); renderDietToday(); switchDietSubtab('diet-today');
+    const all = getAllFoods();
+    const list = getTodayLog();
+    plan.foodIds.forEach((fid) => {
+      const f = all.find((x) => x.id === fid);
+      if (f) {
+        list.push({
+          uid: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          foodId: f.id,
+          name: f.name,
+          serving: f.serving,
+          p: f.p, c: f.c, f: f.f, kcal: f.kcal
+        });
+      }
+    });
+    saveDietState();
+    renderDietToday();
+    switchDietSubtab('diet-today');
     window.alert(`Loaded "${plan.title}" into Today's Diet!`);
   }
 
-  let activeSourceFilter = 'all', activeCatFilter = 'All', activeDietSearch = '';
+  // --- RECIPE MODAL VIEWER (WITH DISH PHOTO) ---
+  function openRecipeModal(food) {
+    let modal = document.getElementById('dietRecipeModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'dietRecipeModal';
+      modal.className = 'diet-recipe-backdrop';
+      modal.innerHTML = `
+        <div class="diet-recipe-sheet" role="dialog" aria-modal="true">
+          <div class="dr-photo-wrap">
+            <img id="drPhoto" alt="Dish photo" />
+            <button class="dr-photo-close" id="drCloseBtn" aria-label="Close">✕</button>
+            <div id="drBadges" class="diet-tags dr-photo-badges"></div>
+          </div>
+          <div class="dr-inner">
+            <h3 id="drTitle"></h3>
+            <div id="drSub" class="muted-text" style="font-size:12.5px;margin-bottom:10px"></div>
+            <div id="drMacros" class="diet-macro-strip" style="margin-bottom:12px"></div>
+            <div id="drBody" class="diet-recipe-body"></div>
+            <div class="diet-recipe-foot">
+              <button class="btn-ghost" id="drCloseBtn2">Close</button>
+              <button class="btn-primary" id="drLogBtn">+ Log to Today</button>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(modal);
+      const closeFn = () => modal.classList.remove('open');
+      modal.querySelector('#drCloseBtn').addEventListener('click', closeFn);
+      modal.querySelector('#drCloseBtn2').addEventListener('click', closeFn);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeFn(); });
+    }
+
+    const r = food.recipe || {
+      time: 'Quick Prep',
+      ingredients: [food.serving],
+      steps: [food.tip || 'Prepare fresh with minimal oil and your favorite Indian spices.']
+    };
+
+    const imgEl = modal.querySelector('#drPhoto');
+    const photoSrc = getPhotoUrl(food.photo);
+    imgEl.src = photoSrc;
+    imgEl.alt = food.name;
+
+    modal.querySelector('#drBadges').innerHTML = `
+      <span class="dtag veg">🟢 100% Pure Veg</span>
+      ${food.meal ? `<span class="dtag meal">${MEAL_LABELS[food.meal] || food.meal}</span>` : ''}
+      ${food.source === 'insta' ? `<span class="dtag insta">🔥 Insta</span>` : ''}
+      ${food.vegan ? '<span class="dtag vegan">🌱 Vegan</span>' : ''}
+      ${r.time ? `<span class="dtag">⏱️ ${r.time}</span>` : ''}
+    `;
+    modal.querySelector('#drTitle').textContent = window.sgTranslateDish ? window.sgTranslateDish(food.name) : food.name;
+    modal.querySelector('#drSub').textContent = `Serving: ${food.serving}`;
+    modal.querySelector('#drMacros').innerHTML = `
+      <span><b>${food.p}g</b> Protein</span>
+      <span><b>${food.c}g</b> Carbs</span>
+      <span><b>${food.f}g</b> Fat</span>
+      <span><b>${food.kcal}</b> kcal</span>
+    `;
+
+    const ingHtml = (r.ingredients || []).map((x) => `<li>${x}</li>`).join('');
+    const stepHtml = (r.steps || []).map((x) => `<li>${x}</li>`).join('');
+    modal.querySelector('#drBody').innerHTML = `
+      <div class="dr-sec">
+        <h5>🧂 Ingredients</h5>
+        <ul class="dr-list">${ingHtml}</ul>
+      </div>
+      <div class="dr-sec">
+        <h5>👨‍🍳 How to Make It (Step-by-Step)</h5>
+        <ol class="dr-steps">${stepHtml}</ol>
+      </div>
+      ${food.tip ? `<div class="diet-tip">💡 <b>Pro Tip:</b> ${food.tip}</div>` : ''}
+    `;
+
+    const logBtn = modal.querySelector('#drLogBtn');
+    const newLogBtn = logBtn.cloneNode(true);
+    logBtn.parentNode.replaceChild(newLogBtn, logBtn);
+    newLogBtn.addEventListener('click', () => {
+      addFoodToToday(food);
+      modal.classList.remove('open');
+    });
+
+    modal.classList.add('open');
+  }
+
+  let activeMealFilter = 'all';
+  let activeSourceFilter = 'all';
+  let activeDietSearch = '';
+  let visibleFoodLimit = PAGE_SIZE;
+  let activeInstaFilter = 'all';
+  let visibleInstaLimit = PAGE_SIZE;
+
   function switchDietSubtab(id) {
     document.querySelectorAll('.diet-sub-btn').forEach((b) => b.classList.toggle('active', b.dataset.dietSub === id));
     document.querySelectorAll('.diet-sub-panel').forEach((p) => p.classList.toggle('active', p.id === id));
   }
+
+  function renderFoodCardHTML(f) {
+    const srcLabel = f.source === 'insta' ? '🔥 Insta' : f.source === 'home' ? '🏠 Home' : f.source === 'shake' ? '🥤 Shake' : '🛒 Store';
+    const photoSrc = getPhotoUrl(f.photo);
+    return `
+      <div class="diet-food-card ${f.source === 'insta' ? 'insta-card' : ''}">
+        <div class="diet-card-photo" data-recipe-food="${f.id}">
+          <img src="${photoSrc}" alt="${f.name}" loading="lazy" />
+          <span class="dphoto-pro">${f.p}g P · ${f.kcal} kcal</span>
+          <span class="dphoto-meal">${MEAL_LABELS[f.meal] || '🥗 Pure Veg'}</span>
+        </div>
+        <div class="diet-card-body">
+          <div class="diet-tags">
+            <span class="dtag veg">🟢 Pure Veg</span>
+            <span class="dtag ${f.source}">${srcLabel}</span>
+            ${f.vibe ? `<span class="dtag vibe">${f.vibe}</span>` : ''}
+            ${f.vegan ? '<span class="dtag vegan">🌱 Vegan</span>' : ''}
+          </div>
+          <h4>${window.sgTranslateDish ? window.sgTranslateDish(f.name) : f.name}</h4>
+          <div class="muted-text" style="font-size:11.5px">${f.serving}${f.recipe && f.recipe.time ? ` · ⏱️ ${f.recipe.time}` : ''}</div>
+          <div class="diet-macro-strip">
+            <span><b>${f.p}g</b> Protein</span>
+            <span><b>${f.c}g</b> Carbs</span>
+            <span><b>${f.f}g</b> Fat</span>
+            <span><b>${f.kcal}</b> kcal</span>
+          </div>
+          <div class="diet-card-btn-row">
+            <button class="btn-ghost btn-sm" data-recipe-food="${f.id}">📖 Recipe</button>
+            <button class="btn-primary btn-sm" data-add-food="${f.id}">+ Log Meal</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function wireFoodCardButtons(container) {
+    container.querySelectorAll('[data-add-food]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const food = getAllFoods().find((x) => x.id === btn.dataset.addFood);
+        if (food) addFoodToToday(food);
+      });
+    });
+    container.querySelectorAll('[data-recipe-food]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const food = getAllFoods().find((x) => x.id === el.dataset.recipeFood);
+        if (food) openRecipeModal(food);
+      });
+    });
+  }
+
   function renderDietToday() {
-    const targets = calcTargets(), log = getTodayLog();
-    const totals = log.reduce((a, i) => ({ kcal: a.kcal + i.kcal, p: a.p + i.p, c: a.c + i.c, f: a.f + i.f }), { kcal: 0, p: 0, c: 0, f: 0 });
+    const targets = calcTargets();
+    const log = getTodayLog();
+    const totals = log.reduce((acc, item) => {
+      acc.kcal += item.kcal; acc.p += item.p; acc.c += item.c; acc.f += item.f;
+      return acc;
+    }, { kcal: 0, p: 0, c: 0, f: 0 });
+
     const barsMount = document.getElementById('dietMacroBars');
     if (barsMount) {
       const mkBar = (label, cur, tgt, unit, cls) => {
         const pct = Math.min(100, Math.round((cur / Math.max(1, tgt)) * 100));
-        return `<div class="diet-bar-row"><div class="diet-bar-top"><span>${label}</span><strong>${Math.round(cur)}${unit} / ${tgt}${unit} (${pct}%)</strong></div><div class="diet-track"><div class="diet-fill ${cls}" style="width:${pct}%"></div></div></div>`;
+        return `
+          <div class="diet-bar-row">
+            <div class="diet-bar-top"><span>${label}</span><strong>${Math.round(cur)}${unit} / ${tgt}${unit} (${pct}%)</strong></div>
+            <div class="diet-track"><div class="diet-fill ${cls}" style="width:${pct}%"></div></div>
+          </div>`;
       };
-      barsMount.innerHTML = mkBar('Calories', totals.kcal, targets.kcal, ' kcal', 'fill-cal') + mkBar('Protein (Pure Veg)', totals.p, targets.p, 'g', 'fill-pro') + mkBar('Carbs', totals.c, targets.c, 'g', 'fill-carb') + mkBar('Healthy Fats', totals.f, targets.f, 'g', 'fill-fat');
+      barsMount.innerHTML =
+        mkBar('Calories', totals.kcal, targets.kcal, ' kcal', 'fill-cal') +
+        mkBar('Protein (Pure Veg)', totals.p, targets.p, 'g', 'fill-pro') +
+        mkBar('Carbs', totals.c, targets.c, 'g', 'fill-carb') +
+        mkBar('Healthy Fats', totals.f, targets.f, 'g', 'fill-fat');
     }
+
+    const waterVal = getTodayWater();
     const wEl = document.getElementById('dietWaterText');
-    if (wEl) wEl.textContent = `${(getTodayWater() / 1000).toFixed(2)} L / 3.50 L`;
+    if (wEl) wEl.textContent = `${(waterVal / 1000).toFixed(2)} L / 3.50 L`;
+
     const logMount = document.getElementById('dietTodayLog');
     if (logMount) {
-      if (!log.length) logMount.innerHTML = `<p class="muted-text">No meals logged for today yet. Pick a <b>Full-Day Plan</b> or tap <b>+ Log</b> on any Pure Veg food.</p>`;
-      else {
-        logMount.innerHTML = log.map((i) => `<div class="diet-log-row"><div><strong>${i.name}</strong><div class="muted-text">${i.serving} · <b>${i.p}g P</b> · ${i.c}g C · ${i.f}g F · ${i.kcal} kcal</div></div><button class="mini-act" data-del-meal="${i.uid}" title="Remove">✕</button></div>`).join('');
-        logMount.querySelectorAll('[data-del-meal]').forEach((btn) => btn.addEventListener('click', () => { dietState.logsByDay[todayKey()] = getTodayLog().filter((x) => x.uid !== btn.dataset.delMeal); saveDietState(); renderDietToday(); }));
+      if (!log.length) {
+        logMount.innerHTML = `<p class="muted-text">No meals logged for today yet. Browse <b>🍽️ 1,244 Dishes</b> (Breakfast, Lunch, Dinner & Instant Cravings), <b>🔥 Insta Specials</b>, or load a <b>Full-Day Plan</b>.</p>`;
+      } else {
+        const all = getAllFoods();
+        logMount.innerHTML = log.map((item) => {
+          const match = all.find((x) => x.id === item.foodId || x.name === item.name);
+          return `
+            <div class="diet-log-row">
+              <div>
+                <strong>${item.name}</strong>
+                <div class="muted-text">${item.serving} · <b>${item.p}g P</b> · ${item.c}g C · ${item.f}g F · ${item.kcal} kcal</div>
+              </div>
+              <div class="btn-group">
+                ${match ? `<button class="mini-act" data-open-rec="${match.id}" title="View Recipe">📖</button>` : ''}
+                <button class="mini-act" data-del-meal="${item.uid}" title="Remove">✕</button>
+              </div>
+            </div>`;
+        }).join('');
+        logMount.querySelectorAll('[data-open-rec]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const food = getAllFoods().find((x) => x.id === btn.dataset.openRec);
+            if (food) openRecipeModal(food);
+          });
+        });
+        logMount.querySelectorAll('[data-del-meal]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const k = todayKey();
+            dietState.logsByDay[k] = getTodayLog().filter((x) => x.uid !== btn.dataset.delMeal);
+            saveDietState();
+            renderDietToday();
+          });
+        });
       }
     }
   }
+
+  function renderInstaSpecials() {
+    const mount = document.getElementById('dietInstaMount');
+    const moreWrap = document.getElementById('dietInstaMoreWrap');
+    if (!mount) return;
+    const list = getAllFoods().filter((f) => {
+      if (f.source !== 'insta') return false;
+      if (activeInstaFilter !== 'all' && f.instaGroup !== activeInstaFilter) return false;
+      return true;
+    });
+    const slice = list.slice(0, visibleInstaLimit);
+    mount.innerHTML = slice.map(renderFoodCardHTML).join('');
+    wireFoodCardButtons(mount);
+
+    if (moreWrap) {
+      if (slice.length < list.length) {
+        moreWrap.innerHTML = `<button class="btn-ghost" id="btnLoadMoreInsta">Show More Insta Specials (${slice.length} / ${list.length})</button>`;
+        moreWrap.querySelector('#btnLoadMoreInsta').addEventListener('click', () => {
+          visibleInstaLimit += PAGE_SIZE;
+          renderInstaSpecials();
+        });
+      } else {
+        moreWrap.innerHTML = `<span class="muted-text" style="font-size:12px">Showing all ${list.length} Viral Insta Specials</span>`;
+      }
+    }
+  }
+
   function renderDietPlans() {
-    const mount = document.getElementById('dietPlansMount'); if (!mount) return;
+    const mount = document.getElementById('dietPlansMount');
+    if (!mount) return;
     const all = getAllFoods();
     mount.innerHTML = FULL_DAY_PLANS.map((plan) => {
       const items = plan.foodIds.map((id) => all.find((x) => x.id === id)).filter(Boolean);
       const tot = items.reduce((a, x) => ({ p: a.p + x.p, c: a.c + x.c, f: a.f + x.f, kcal: a.kcal + x.kcal }), { p: 0, c: 0, f: 0, kcal: 0 });
-      return `<div class="card diet-plan-card"><div class="diet-plan-head"><div><span class="badge-eq">${plan.tag}</span><h4>${plan.title}</h4><p class="muted-text">${plan.desc}</p></div><button class="btn-primary btn-sm" data-load-plan="${plan.id}">+ Load Day</button></div><div class="diet-plan-totals">Total: <b>${Math.round(tot.p)}g Protein</b> · ${Math.round(tot.c)}g Carbs · ${Math.round(tot.f)}g Fat · ${Math.round(tot.kcal)} kcal</div><div class="diet-plan-items">${items.map((f) => `<div class="diet-plan-line"><span>• ${f.name} <small class="muted-text">(${f.serving})</small></span><b>${f.p}g P</b></div>`).join('')}</div></div>`;
+      return `
+        <div class="card diet-plan-card">
+          <div class="diet-plan-head">
+            <div>
+              <span class="badge-eq">${plan.tag}</span>
+              <h4>${plan.title}</h4>
+              <p class="muted-text">${plan.desc}</p>
+            </div>
+            <button class="btn-primary btn-sm" data-load-plan="${plan.id}">+ Load Day</button>
+          </div>
+          <div class="diet-plan-totals">Total: <b>${Math.round(tot.p)}g Protein</b> · ${Math.round(tot.c)}g Carbs · ${Math.round(tot.f)}g Fat · ${Math.round(tot.kcal)} kcal</div>
+          <div class="diet-plan-items">
+            ${items.map((f) => `
+              <div class="diet-plan-line">
+                <span>• ${f.name} <small class="muted-text">(${f.serving})</small></span>
+                <span class="diet-plan-r"><b>${f.p}g P</b> <button class="mini-rec-link" data-recipe-food="${f.id}">📖</button></span>
+              </div>`).join('')}
+          </div>
+        </div>`;
     }).join('');
-    mount.querySelectorAll('[data-load-plan]').forEach((btn) => btn.addEventListener('click', () => { const p = FULL_DAY_PLANS.find((x) => x.id === btn.dataset.loadPlan); if (p) loadPlanToToday(p); }));
+
+    mount.querySelectorAll('[data-load-plan]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const plan = FULL_DAY_PLANS.find((p) => p.id === btn.dataset.loadPlan);
+        if (plan) loadPlanToToday(plan);
+      });
+    });
+    wireFoodCardButtons(mount);
   }
+
   function renderDietFoods() {
-    const mount = document.getElementById('dietFoodsMount'), countEl = document.getElementById('dietFoodCount'); if (!mount) return;
+    const mount = document.getElementById('dietFoodsMount');
+    const countEl = document.getElementById('dietFoodCount');
+    const moreWrap = document.getElementById('dietFoodsMoreWrap');
+    if (!mount) return;
     const q = activeDietSearch.trim().toLowerCase();
     const list = getAllFoods().filter((f) => {
-      if (activeSourceFilter === 'home' && f.source !== 'home') return false;
-      if (activeSourceFilter === 'store' && f.source !== 'store') return false;
-      if (activeSourceFilter === 'shake' && f.source !== 'shake') return false;
+      if (activeMealFilter !== 'all' && f.meal !== activeMealFilter) return false;
+      if (activeSourceFilter === 'home' && f.source !== 'home' && f.source !== 'insta') return false;
+      if (activeSourceFilter === 'insta' && f.source !== 'insta') return false;
+      if (activeSourceFilter === 'desi' && f.cat !== 'Everyday Desi') return false;
+      if (activeSourceFilter === 'store' && f.source !== 'store' && f.source !== 'shake') return false;
       if (activeSourceFilter === 'vegan' && !f.vegan) return false;
-      if (activeCatFilter !== 'All' && f.cat !== activeCatFilter) return false;
-      if (q && !(f.name.toLowerCase().includes(q) || f.cat.toLowerCase().includes(q) || (f.tip || '').toLowerCase().includes(q))) return false;
+      if (q && !(f.name.toLowerCase().includes(q) || (f.cat || '').toLowerCase().includes(q) || (f.tip || '').toLowerCase().includes(q))) return false;
       return true;
     });
-    if (countEl) countEl.textContent = `${list.length} Pure Veg items (0% Egg · 0% Meat)`;
-    if (!list.length) { mount.innerHTML = `<div class="card"><p class="muted-text">No matching pure veg foods. Try clearing filters or add your own custom dish.</p></div>`; return; }
-    mount.innerHTML = list.map((f) => `<div class="diet-food-card"><div class="diet-food-top"><div><div class="diet-tags"><span class="dtag veg">🟢 Pure Veg</span><span class="dtag ${f.source}">${f.source === 'home' ? '🏠 Home' : f.source === 'shake' ? '🥤 Shake/Supp' : '🛒 Store'}</span>${f.vegan ? '<span class="dtag vegan">🌱 Vegan</span>' : ''}${f.complete ? '<span class="dtag comp">★ Complete</span>' : ''}</div><h4>${f.name}</h4><div class="muted-text">${f.serving}</div></div><button class="btn-primary btn-sm" data-add-food="${f.id}">+ Log</button></div><div class="diet-macro-strip"><span><b>${f.p}g</b> Protein</span><span><b>${f.c}g</b> Carbs</span><span><b>${f.f}g</b> Fat</span><span><b>${f.kcal}</b> kcal</span></div>${f.tip ? `<div class="diet-tip">💡 ${f.tip}</div>` : ''}</div>`).join('');
-    mount.querySelectorAll('[data-add-food]').forEach((btn) => btn.addEventListener('click', () => { const f = getAllFoods().find((x) => x.id === btn.dataset.addFood); if (f) addFoodToToday(f); }));
+
+    if (countEl) countEl.textContent = `Showing ${Math.min(visibleFoodLimit, list.length)} of ${list.length} Pure Veg dishes (0% Egg · 0% Meat · Photos & Recipes)`;
+    if (!list.length) {
+      mount.innerHTML = `<div class="card"><p class="muted-text">No matching pure veg dishes. Try clearing filters or add your own custom dish in <b>+ Custom Dish</b>.</p></div>`;
+      if (moreWrap) moreWrap.innerHTML = '';
+      return;
+    }
+
+    const slice = list.slice(0, visibleFoodLimit);
+    mount.innerHTML = slice.map(renderFoodCardHTML).join('');
+    wireFoodCardButtons(mount);
+
+    if (moreWrap) {
+      if (slice.length < list.length) {
+        moreWrap.innerHTML = `<button class="btn-primary" id="btnLoadMoreFoods">Load 24 More Dishes (${slice.length} / ${list.length})</button>`;
+        moreWrap.querySelector('#btnLoadMoreFoods').addEventListener('click', () => {
+          visibleFoodLimit += PAGE_SIZE;
+          renderDietFoods();
+        });
+      } else {
+        moreWrap.innerHTML = `<span class="muted-text" style="font-size:12px">All ${list.length} matching Pure Veg dishes loaded</span>`;
+      }
+    }
   }
 
   function injectDietSection() {
-    const main = document.querySelector('.atlas-main'), sideNav = document.querySelector('.side-nav'), bottomNav = document.querySelector('.bottom-nav');
+    const main = document.querySelector('.atlas-main');
+    const sideNav = document.querySelector('.side-nav');
+    const bottomNav = document.querySelector('.bottom-nav');
     if (!main || document.getElementById('tab-diet')) return;
+
     if (sideNav && !sideNav.querySelector('[data-tab="diet"]')) {
-      const btn = document.createElement('button'); btn.className = 'side-btn'; btn.dataset.tab = 'diet'; btn.innerHTML = '<span>🥗</span> Pure Veg Diet';
-      const s = document.getElementById('btnSideSettings'); if (s) sideNav.insertBefore(btn, s); else sideNav.appendChild(btn);
+      const btn = document.createElement('button');
+      btn.className = 'side-btn';
+      btn.dataset.tab = 'diet';
+      btn.innerHTML = '<span>🥗</span> Pure Veg Diet';
+      const settingsBtn = document.getElementById('btnSideSettings');
+      if (settingsBtn) sideNav.insertBefore(btn, settingsBtn);
+      else sideNav.appendChild(btn);
     }
+
     if (bottomNav && !bottomNav.querySelector('[data-tab="diet"]')) {
-      const mBtn = document.createElement('button'); mBtn.className = 'nav-btn'; mBtn.dataset.tab = 'diet'; mBtn.innerHTML = '<span>🥗</span>Diet';
-      const p = bottomNav.querySelector('[data-tab="progress"]'); if (p) bottomNav.insertBefore(mBtn, p); else bottomNav.appendChild(mBtn);
+      const mBtn = document.createElement('button');
+      mBtn.className = 'nav-btn';
+      mBtn.dataset.tab = 'diet';
+      mBtn.innerHTML = '<span>🥗</span>Diet';
+      const progBtn = bottomNav.querySelector('[data-tab="progress"]');
+      if (progBtn) bottomNav.insertBefore(mBtn, progBtn);
+      else bottomNav.appendChild(mBtn);
       bottomNav.classList.add('nav-5');
     }
-    const sec = document.createElement('section'); sec.id = 'tab-diet'; sec.className = 'tab-panel';
-    sec.innerHTML = `<div class="panel-header-row"><div><h2>🥗 100% Pure Veg Gym Diet</h2><p class="muted-text">Strictly Vegetarian (Zero Eggs · Zero Meat) — Home-Cooked & Store-Bought</p></div></div><div class="subtab-bar diet-subtab-bar"><button class="subtab-btn diet-sub-btn active" data-diet-sub="diet-today">Today & Macros</button><button class="subtab-btn diet-sub-btn" data-diet-sub="diet-plans">Full-Day Plans (6)</button><button class="subtab-btn diet-sub-btn" data-diet-sub="diet-foods">All Veg Foods (${PURE_VEG_FOODS.length})</button><button class="subtab-btn diet-sub-btn" data-diet-sub="diet-custom">+ Custom Dish</button></div><div id="diet-today" class="diet-sub-panel active"><div class="card"><div class="diet-calc-row"><label>Your Weight (kg)<input type="number" id="dietWeightInput" min="35" max="180" step="0.5" value="${dietState.weightKg}" /></label><label>Goal<select id="dietGoalSelect"><option value="cut" ${dietState.goal === 'cut' ? 'selected' : ''}>Fat Loss / Cut</option><option value="recomp" ${dietState.goal === 'recomp' ? 'selected' : ''}>Lean Recomp</option><option value="bulk" ${dietState.goal === 'bulk' ? 'selected' : ''}>Lean Bulk</option><option value="hardbulk" ${dietState.goal === 'hardbulk' ? 'selected' : ''}>Hard Mass Bulk</option></select></label></div><div id="dietMacroBars" class="diet-macro-bars"></div><div class="diet-water-bar"><span>💧 Hydration: <strong id="dietWaterText">0.00 L / 3.50 L</strong></span><div class="btn-group"><button class="btn-ghost btn-sm" id="btnWaterAdd">+250ml</button><button class="btn-ghost btn-sm" id="btnWaterReset">Reset</button></div></div></div><div class="card"><div class="section-subhead"><h4>Today's Pure Veg Meals</h4><button class="btn-ghost btn-sm" id="btnClearTodayDiet">Clear Day</button></div><div id="dietTodayLog" class="diet-log-list"></div></div></div><div id="diet-plans" class="diet-sub-panel"><div id="dietPlansMount" class="diet-plans-grid"></div></div><div id="diet-foods" class="diet-sub-panel"><div class="card diet-filter-card"><input type="search" id="dietSearchInput" placeholder="Search paneer, soya, sattu, chilla, tofu, whey, dal..." /><div class="diet-chip-row" id="dietSourceChips"><button class="sg-layout-pill active" data-src="all">All</button><button class="sg-layout-pill" data-src="home">🏠 Home-Cooked</button><button class="sg-layout-pill" data-src="store">🛒 Store-Bought</button><button class="sg-layout-pill" data-src="shake">🥤 Shakes/Supp</button><button class="sg-layout-pill" data-src="vegan">🌱 100% Vegan</button></div><div class="diet-chip-row" id="dietCatChips"><button class="sg-layout-pill active" data-cat="All">All Categories</button><button class="sg-layout-pill" data-cat="Anchors">Protein Anchors</button><button class="sg-layout-pill" data-cat="Dairy">Dairy & Paneer</button><button class="sg-layout-pill" data-cat="Dals & Legumes">Dals & Legumes</button><button class="sg-layout-pill" data-cat="Home Meals">Home Meals</button><button class="sg-layout-pill" data-cat="Grains & Carbs">Grains & Carbs</button><button class="sg-layout-pill" data-cat="Nuts & Seeds">Nuts & Seeds</button><button class="sg-layout-pill" data-cat="Supplements">Supplements</button></div><div id="dietFoodCount" class="muted-text" style="font-size:11.5px;margin-top:4px"></div></div><div id="dietFoodsMount" class="diet-foods-grid"></div></div><div id="diet-custom" class="diet-sub-panel"><div class="card"><h4>Add Your Own Home or Store Pure Veg Food</h4><p class="muted-text" style="margin-bottom:10px">Saved privately to your profile so you can log it anytime in 1 tap.</p><form id="dietCustomForm" class="body-form-grid"><label style="grid-column:1/-1">Dish / Food Name<input type="text" id="dcName" required placeholder="e.g. Mom's Moong Dal Paratha" /></label><label>Serving Size<input type="text" id="dcServing" required placeholder="e.g. 2 parathas" /></label><label>Source<select id="dcSource"><option value="home">🏠 Home-Cooked</option><option value="store">🛒 Store-Bought</option><option value="shake">🥤 Shake / Supplement</option></select></label><label>Protein (g)<input type="number" id="dcP" required min="0" step="0.5" placeholder="18" /></label><label>Carbs (g)<input type="number" id="dcC" required min="0" step="0.5" placeholder="45" /></label><label>Fats (g)<input type="number" id="dcF" required min="0" step="0.5" placeholder="8" /></label><label>Calories (kcal)<input type="number" id="dcKcal" required min="0" step="1" placeholder="324" /></label><button type="submit" class="btn-primary">Save & Log Custom Veg Food</button></form></div></div>`;
+
+    const catalog = getCatalog();
+    const cB = catalog.filter((x) => x.meal === 'breakfast').length;
+    const cL = catalog.filter((x) => x.meal === 'lunch').length;
+    const cD = catalog.filter((x) => x.meal === 'dinner').length;
+    const cS = catalog.filter((x) => x.meal === 'snack').length;
+    const instaCount = catalog.filter((x) => x.source === 'insta').length;
+
+    const sec = document.createElement('section');
+    sec.id = 'tab-diet';
+    sec.className = 'tab-panel';
+    sec.innerHTML = `
+      <div class="panel-header-row">
+        <div>
+          <h2>🥗 ${catalog.length}+ Pure Veg Diet & Photo Recipes</h2>
+          <p class="muted-text">100% Egg-Free · Meat-Free — ${cB} Breakfast · ${cL} Lunch · ${cD} Dinner · ${cS} Instant Cravings</p>
+        </div>
+      </div>
+
+      <div class="subtab-bar diet-subtab-bar">
+        <button class="subtab-btn diet-sub-btn active" data-diet-sub="diet-foods">🍽️ All Dishes (${catalog.length})</button>
+        <button class="subtab-btn diet-sub-btn insta-tab-btn" data-diet-sub="diet-insta">🔥 Insta Specials (${instaCount})</button>
+        <button class="subtab-btn diet-sub-btn" data-diet-sub="diet-today">📊 Today & Macros</button>
+        <button class="subtab-btn diet-sub-btn" data-diet-sub="diet-plans">📋 Day Plans (${FULL_DAY_PLANS.length})</button>
+        <button class="subtab-btn diet-sub-btn" data-diet-sub="diet-custom">+ Custom Dish</button>
+      </div>
+
+      <!-- SUBTAB 1: 1,244+ PURE VEG DISHES BY MEAL SLOT -->
+      <div id="diet-foods" class="diet-sub-panel active">
+        <div class="card diet-filter-card">
+          <div class="diet-meal-bar" id="dietMealChips">
+            <button class="diet-meal-pill active" data-meal="all">All <span>${catalog.length}</span></button>
+            <button class="diet-meal-pill" data-meal="breakfast">🌅 Breakfast <span>${cB}</span></button>
+            <button class="diet-meal-pill" data-meal="lunch">☀️ Lunch <span>${cL}</span></button>
+            <button class="diet-meal-pill" data-meal="dinner">🌙 Dinner <span>${cD}</span></button>
+            <button class="diet-meal-pill" data-meal="snack">⚡ Instant Cravings <span>${cS}</span></button>
+          </div>
+          <input type="search" id="dietSearchInput" placeholder="Search soya kabab, chickpea sandwich, mag, chana, handvo, pasta, pizza, mousse..." />
+          <div class="diet-chip-row" id="dietSourceChips">
+            <button class="sg-layout-pill active" data-src="all">All Pure Veg</button>
+            <button class="sg-layout-pill" data-src="home">🏠 Home-Made (95%)</button>
+            <button class="sg-layout-pill" data-src="desi">🍛 Everyday Desi (Mag/Chana)</button>
+            <button class="sg-layout-pill" data-src="insta">🔥 Insta Specials</button>
+            <button class="sg-layout-pill" data-src="vegan">🌱 100% Vegan</button>
+            <button class="sg-layout-pill" data-src="store">🛒 Store / Shakes</button>
+          </div>
+          <div id="dietFoodCount" class="muted-text" style="font-size:11.5px;margin-top:2px"></div>
+        </div>
+        <div id="dietFoodsMount" class="diet-foods-grid"></div>
+        <div id="dietFoodsMoreWrap" class="diet-more-wrap"></div>
+      </div>
+
+      <!-- SUBTAB 2: VIRAL INSTAGRAM MOUTH-WATERING SPECIALS -->
+      <div id="diet-insta" class="diet-sub-panel">
+        <div class="card diet-insta-hero">
+          <h4>🔥 Mouth-Watering Viral Insta Specials (Diet + Taste!)</h4>
+          <p class="muted-text">Soya kababs, smashed chickpea sandwiches, tandoori wraps, creamy paneer pasta, moong pizza & chocolate mousse—100% Pure Veg with photos & recipes.</p>
+          <div class="diet-chip-row" id="dietInstaChips" style="margin-top:8px">
+            <button class="sg-layout-pill active" data-ig="all">🔥 All (${instaCount})</button>
+            <button class="sg-layout-pill" data-ig="street">🥪 Sandwiches, Wraps & Burgers</button>
+            <button class="sg-layout-pill" data-ig="crispy">🔥 Kababs, Soya & Bowls</button>
+            <button class="sg-layout-pill" data-ig="pasta">🍝 Pasta & Pizza</button>
+            <button class="sg-layout-pill" data-ig="dessert">🍫 Desserts & Oats</button>
+          </div>
+        </div>
+        <div id="dietInstaMount" class="diet-foods-grid"></div>
+        <div id="dietInstaMoreWrap" class="diet-more-wrap"></div>
+      </div>
+
+      <!-- SUBTAB 3: TODAY & MACRO TARGETS -->
+      <div id="diet-today" class="diet-sub-panel">
+        <div class="card">
+          <div class="diet-calc-row">
+            <label>Your Weight (kg)<input type="number" id="dietWeightInput" min="35" max="180" step="0.5" value="${dietState.weightKg}" /></label>
+            <label>Goal
+              <select id="dietGoalSelect">
+                <option value="cut" ${dietState.goal === 'cut' ? 'selected' : ''}>Fat Loss / Cut</option>
+                <option value="recomp" ${dietState.goal === 'recomp' ? 'selected' : ''}>Lean Recomp</option>
+                <option value="bulk" ${dietState.goal === 'bulk' ? 'selected' : ''}>Lean Bulk</option>
+                <option value="hardbulk" ${dietState.goal === 'hardbulk' ? 'selected' : ''}>Hard Mass Bulk</option>
+              </select>
+            </label>
+          </div>
+          <div id="dietMacroBars" class="diet-macro-bars"></div>
+          <div class="diet-water-bar">
+            <span>💧 Hydration: <strong id="dietWaterText">0.00 L / 3.50 L</strong></span>
+            <div class="btn-group">
+              <button class="btn-ghost btn-sm" id="btnWaterAdd">+250ml</button>
+              <button class="btn-ghost btn-sm" id="btnWaterReset">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-subhead">
+            <h4>Today's Pure Veg Meals</h4>
+            <button class="btn-ghost btn-sm" id="btnClearTodayDiet">Clear Day</button>
+          </div>
+          <div id="dietTodayLog" class="diet-log-list"></div>
+        </div>
+      </div>
+
+      <!-- SUBTAB 4: FULL-DAY MEAL PLANS -->
+      <div id="diet-plans" class="diet-sub-panel">
+        <div id="dietPlansMount" class="diet-plans-grid"></div>
+      </div>
+
+      <!-- SUBTAB 5: ADD CUSTOM PURE VEG DISH -->
+      <div id="diet-custom" class="diet-sub-panel">
+        <div class="card">
+          <h4>Add Your Own Home, Desi or Insta Pure Veg Dish</h4>
+          <p class="muted-text" style="margin-bottom:10px">Saved privately to your profile with its recipe so you can view & log it anytime.</p>
+          <form id="dietCustomForm" class="body-form-grid">
+            <label style="grid-column:1/-1">Dish / Food Name<input type="text" id="dcName" required placeholder="e.g. Mom's Khatta Mag or Soya Kabab Roll" /></label>
+            <label>Meal Slot
+              <select id="dcMeal">
+                <option value="breakfast">🌅 Breakfast</option>
+                <option value="lunch">☀️ Lunch</option>
+                <option value="dinner">🌙 Dinner</option>
+                <option value="snack">⚡ Instant Craving</option>
+              </select>
+            </label>
+            <label>Serving Size<input type="text" id="dcServing" required placeholder="e.g. 1 big bowl" /></label>
+            <label>Protein (g)<input type="number" id="dcP" required min="0" step="0.5" placeholder="22" /></label>
+            <label>Carbs (g)<input type="number" id="dcC" required min="0" step="0.5" placeholder="40" /></label>
+            <label>Fats (g)<input type="number" id="dcF" required min="0" step="0.5" placeholder="6" /></label>
+            <label>Calories (kcal)<input type="number" id="dcKcal" required min="0" step="1" placeholder="302" /></label>
+            <label style="grid-column:1/-1">Recipe / How to Make It (1 step per line)
+              <textarea id="dcRecipe" rows="3" placeholder="1. Soak & boil...&#10;2. Pan-sear with spices..."></textarea>
+            </label>
+            <button type="submit" class="btn-primary">Save & Log Custom Veg Food</button>
+          </form>
+        </div>
+      </div>
+    `;
     main.appendChild(sec);
 
-    document.querySelectorAll('[data-tab="diet"]').forEach((btn) => btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-      document.querySelectorAll('.nav-btn, .side-btn').forEach((b) => b.classList.remove('active'));
-      sec.classList.add('active');
-      document.querySelectorAll('[data-tab="diet"]').forEach((b) => b.classList.add('active'));
-      renderDietToday(); renderDietPlans(); renderDietFoods();
-    }));
-    sec.querySelectorAll('.diet-sub-btn').forEach((b) => b.addEventListener('click', () => switchDietSubtab(b.dataset.dietSub)));
-    document.getElementById('dietWeightInput').addEventListener('input', (e) => { dietState.weightKg = parseFloat(e.target.value) || 70; saveDietState(); renderDietToday(); });
-    document.getElementById('dietGoalSelect').addEventListener('change', (e) => { dietState.goal = e.target.value; saveDietState(); renderDietToday(); });
-    document.getElementById('btnWaterAdd').addEventListener('click', () => { dietState.waterByDay[todayKey()] = getTodayWater() + 250; saveDietState(); renderDietToday(); });
-    document.getElementById('btnWaterReset').addEventListener('click', () => { dietState.waterByDay[todayKey()] = 0; saveDietState(); renderDietToday(); });
-    document.getElementById('btnClearTodayDiet').addEventListener('click', () => { dietState.logsByDay[todayKey()] = []; saveDietState(); renderDietToday(); });
-    document.getElementById('dietSearchInput').addEventListener('input', (e) => { activeDietSearch = e.target.value; renderDietFoods(); });
-    document.querySelectorAll('#dietSourceChips [data-src]').forEach((b) => b.addEventListener('click', () => { activeSourceFilter = b.dataset.src; document.querySelectorAll('#dietSourceChips [data-src]').forEach((x) => x.classList.toggle('active', x === b)); renderDietFoods(); }));
-    document.querySelectorAll('#dietCatChips [data-cat]').forEach((b) => b.addEventListener('click', () => { activeCatFilter = b.dataset.cat; document.querySelectorAll('#dietCatChips [data-cat]').forEach((x) => x.classList.toggle('active', x === b)); renderDietFoods(); }));
+    document.querySelectorAll('[data-tab="diet"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+        document.querySelectorAll('.nav-btn, .side-btn').forEach((b) => b.classList.remove('active'));
+        sec.classList.add('active');
+        document.querySelectorAll('[data-tab="diet"]').forEach((b) => b.classList.add('active'));
+        renderDietToday();
+        renderInstaSpecials();
+        renderDietPlans();
+        renderDietFoods();
+      });
+    });
+
+    sec.querySelectorAll('.diet-sub-btn').forEach((b) => {
+      b.addEventListener('click', () => switchDietSubtab(b.dataset.dietSub));
+    });
+
+    document.getElementById('dietWeightInput').addEventListener('input', (e) => {
+      dietState.weightKg = parseFloat(e.target.value) || 70;
+      saveDietState();
+      renderDietToday();
+    });
+    document.getElementById('dietGoalSelect').addEventListener('change', (e) => {
+      dietState.goal = e.target.value;
+      saveDietState();
+      renderDietToday();
+    });
+
+    document.getElementById('btnWaterAdd').addEventListener('click', () => {
+      const k = todayKey();
+      dietState.waterByDay[k] = getTodayWater() + 250;
+      saveDietState();
+      renderDietToday();
+    });
+    document.getElementById('btnWaterReset').addEventListener('click', () => {
+      dietState.waterByDay[todayKey()] = 0;
+      saveDietState();
+      renderDietToday();
+    });
+    document.getElementById('btnClearTodayDiet').addEventListener('click', () => {
+      dietState.logsByDay[todayKey()] = [];
+      saveDietState();
+      renderDietToday();
+    });
+
+    document.querySelectorAll('#dietMealChips [data-meal]').forEach((b) => {
+      b.addEventListener('click', () => {
+        activeMealFilter = b.dataset.meal;
+        visibleFoodLimit = PAGE_SIZE;
+        document.querySelectorAll('#dietMealChips [data-meal]').forEach((x) => x.classList.toggle('active', x === b));
+        renderDietFoods();
+      });
+    });
+
+    document.getElementById('dietSearchInput').addEventListener('input', (e) => {
+      activeDietSearch = e.target.value;
+      visibleFoodLimit = PAGE_SIZE;
+      renderDietFoods();
+    });
+
+    document.querySelectorAll('#dietSourceChips [data-src]').forEach((b) => {
+      b.addEventListener('click', () => {
+        activeSourceFilter = b.dataset.src;
+        visibleFoodLimit = PAGE_SIZE;
+        document.querySelectorAll('#dietSourceChips [data-src]').forEach((x) => x.classList.toggle('active', x === b));
+        renderDietFoods();
+      });
+    });
+
+    document.querySelectorAll('#dietInstaChips [data-ig]').forEach((b) => {
+      b.addEventListener('click', () => {
+        activeInstaFilter = b.dataset.ig;
+        visibleInstaLimit = PAGE_SIZE;
+        document.querySelectorAll('#dietInstaChips [data-ig]').forEach((x) => x.classList.toggle('active', x === b));
+        renderInstaSpecials();
+      });
+    });
+
     document.getElementById('dietCustomForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const item = { id: 'custom_' + Date.now(), name: document.getElementById('dcName').value.trim(), serving: document.getElementById('dcServing').value.trim(), source: document.getElementById('dcSource').value, cat: 'Home Meals', vegan: false, complete: false, p: parseFloat(document.getElementById('dcP').value) || 0, c: parseFloat(document.getElementById('dcC').value) || 0, f: parseFloat(document.getElementById('dcF').value) || 0, kcal: parseFloat(document.getElementById('dcKcal').value) || 0, tip: 'Custom Pure Veg dish added by you.' };
-      dietState.customFoods = [item, ...(dietState.customFoods || [])]; saveDietState(); addFoodToToday(item); e.target.reset(); renderDietFoods(); switchDietSubtab('diet-today');
+      const rawRec = (document.getElementById('dcRecipe').value || '').trim();
+      const steps = rawRec ? rawRec.split(/\n+/).map((s) => s.replace(/^\d+[.)]\s*/, '').trim()).filter(Boolean) : ['Custom Pure Veg dish added by you.'];
+      const meal = document.getElementById('dcMeal').value;
+      const item = {
+        id: 'custom_' + Date.now(),
+        name: document.getElementById('dcName').value.trim(),
+        meal,
+        serving: document.getElementById('dcServing').value.trim(),
+        source: 'home',
+        cat: 'Home Meals',
+        photo: meal === 'breakfast' ? 'chilla' : meal === 'snack' ? 'chaat' : 'curry',
+        vegan: false,
+        complete: false,
+        p: parseFloat(document.getElementById('dcP').value) || 0,
+        c: parseFloat(document.getElementById('dcC').value) || 0,
+        f: parseFloat(document.getElementById('dcF').value) || 0,
+        kcal: parseFloat(document.getElementById('dcKcal').value) || 0,
+        tip: 'Custom Pure Veg dish saved to your profile.',
+        recipe: { time: 'Custom Recipe', ingredients: [document.getElementById('dcServing').value.trim()], steps }
+      };
+      dietState.customFoods = [item, ...(dietState.customFoods || [])];
+      saveDietState();
+      addFoodToToday(item);
+      e.target.reset();
+      renderDietFoods();
+      switchDietSubtab('diet-today');
     });
-    renderDietToday(); renderDietPlans(); renderDietFoods();
+
+    renderDietToday();
+    renderInstaSpecials();
+    renderDietPlans();
+    renderDietFoods();
+
+    window.SanketDietAPI = {
+      getState: () => dietState,
+      saveState: saveDietState,
+      calcTargets,
+      getTodayLog,
+      getAllFoods,
+      getPhotoUrl,
+      addFoodToToday,
+      openRecipeModal,
+      renderDietToday,
+      renderDietFoods,
+      renderInstaSpecials,
+      renderDietPlans,
+      switchDietSubtab,
+      todayKey,
+      getActiveUser
+    };
+    document.dispatchEvent(new CustomEvent('sanketdiet:ready'));
   }
+
   document.addEventListener('DOMContentLoaded', injectDietSection);
 })();
