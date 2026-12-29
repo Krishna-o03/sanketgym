@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sanketgym-vercel-v2.6.1';
+const CACHE_NAME = 'sanketgym-vercel-v2.6.2';
 const ASSETS = [
   '/',
   '/index.html',
@@ -8,7 +8,10 @@ const ASSETS = [
   '/exercises.js',
   '/extras.js',
   '/app.js',
-  '/diet-photos.js', '/diet-catalog.js', '/diet.js', '/power-features.js',
+  '/diet-photos.js',
+  '/diet-catalog.js',
+  '/diet.js',
+  '/power-features.js',
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png',
@@ -32,20 +35,28 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+
   if (request.url.includes('/api/')) {
-    event.respondWith(fetch(request).catch(() => new Response(JSON.stringify({ offline: true }), {
-      headers: { 'Content-Type': 'application/json' },
-      status: 503
-    })));
+    event.respondWith(
+      fetch(request).catch(() => new Response(JSON.stringify({ offline: true }), {
+        headers: { 'Content-Type': 'application/json' },
+        status: 503
+      }))
+    );
     return;
   }
+
   event.respondWith(
-    fetch(request).then((res) => {
-      if (res.ok && res.type === 'basic') {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-      }
-      return res;
-    }).catch(() => caches.match(request).then((c) => c || caches.match('/index.html')))
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(request).then((cached) => {
+        const networkFetch = fetch(request).then((res) => {
+          if (res && res.ok && res.type === 'basic') {
+            cache.put(request, res.clone());
+          }
+          return res;
+        }).catch(() => cached || cache.match('/index.html'));
+        return cached || networkFetch;
+      })
+    )
   );
 });
