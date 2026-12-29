@@ -458,3 +458,65 @@ button { touch-action: manipulation; }
 .plan-item-actions .mini-act[data-act="del"]:hover { border-color: #ff453a; color: #ff6961; background: rgba(255, 59, 48, 0.12); }
 @media (min-width: 1024px) { .atlas-workout-grid { grid-template-columns: 310px minmax(340px, 1fr) 360px; } }
 @media (max-width: 767px) { .plan-item-actions .mini-act { min-height: 36px !important; } }
+
+/* === USER LOGIN PILL & ACCOUNT MODAL === */
+.sg-user-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: #f2f4f8; background: rgba(255, 59, 48, 0.14); border: 1px solid rgba(255, 59, 48, 0.42); padding: 6px 10px; border-radius: 99px; max-width: 118px; }
+.sg-user-pill .sg-user-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-auth-card { display: flex; flex-direction: column; gap: 10px; }
+.sg-auth-badge { background: rgba(255, 59, 48, 0.12); border: 1px solid rgba(255, 59, 48, 0.35); color: #ff8a80; padding: 8px 11px; border-radius: 10px; font-size: 12.5px; }
+.sg-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+.sg-auth-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.sg-auth-actions .btn-primary { flex: 1; }
+.sg-auth-msg { font-size: 12px; min-height: 16px; color: var(--muted); }
+.sg-auth-msg.err { color: #ff6961; font-weight: 600; }
+.sg-auth-msg.ok { color: var(--green); font-weight: 600; }
+.sg-layout-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 6px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.sg-layout-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; flex-shrink: 0; }
+.sg-layout-pills { display: flex; gap: 5px; overflow-x: auto; flex: 1; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.sg-layout-pills::-webkit-scrollbar { display: none; }
+.sg-layout-pill { background: #0e1116; color: var(--muted); border: 1px solid var(--border); border-radius: 99px; padding: 5px 11px; font-size: 11.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0; cursor: pointer; }
+.sg-layout-pill.active { background: var(--red-soft); border-color: var(--red); color: #fff; }
+.sg-detail-contents { display: contents !important; background: transparent !important; border: none !important; padding: 0 !important; }
+.sg-demo-card, .sg-logger-card { min-width: 0; }
+.atlas-workout-grid[data-home-layout="classic"] { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 1024px) {
+  .atlas-workout-grid[data-home-layout="classic"] { grid-template-columns: 310px minmax(340px, 1fr) 360px; grid-template-areas: "list stage demo" "list stage logger"; align-items: start; }
+  .atlas-workout-grid[data-home-layout="classic"] .atlas-list-col { grid-area: list; }
+  .atlas-workout-grid[data-home-layout="classic"] .atlas-stage-col { grid-area: stage; }
+  .atlas-workout-grid[data-home-layout="classic"] .sg-demo-card { grid-area: demo; }
+  .atlas-workout-grid[data-home-layout="classic"] .sg-logger-card { grid-area: logger; }
+}
+.atlas-workout-grid[data-home-layout="demo-split"] { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-areas: "demo demo" "stage logger" "list list"; gap: 8px; align-items: start; }
+.atlas-workout-grid[data-home-layout="demo-split"] .sg-demo-card { grid-area: demo; padding: 10px; }
+.atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col { grid-area: stage; padding: 8px; }
+.atlas-workout-grid[data-home-layout="demo-split"] .sg-logger-card { grid-area: logger; padding: 8px; }
+.atlas-workout-grid[data-home-layout="demo-split"] .atlas-list-col { grid-area: list; }
+.atlas-workout-grid[data-home-layout="demo-split"] .sg-demo-card .diagram-real-img { max-height: 38dvh; width: 100%; object-fit: contain; background: #090b0f; }
+.atlas-workout-grid[data-home-layout="demo-split"] .sg-demo-card .custom-img-row { display: none; }
+.atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .stage-body { grid-template-columns: 1fr !important; gap: 6px; }
+.atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .layer-switches, .atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .physics-hud { display: none; }
+.atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .muscle-info-card { padding: 7px; font-size: 10.5px; gap: 3px; }
+.atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .mi-row:nth-child(n+4) { display: none; }
+.atlas-workout-grid[data-home-layout="demo-split"] .atlas-stage-col .view-pill { padding: 4px 6px; font-size: 10px; min-height: 28px !important; min-width: 0 !important; }
+.atlas-workout-grid[data-home-layout="demo-split"] .sg-logger-card .kpi-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 0 !important; }
+.atlas-workout-grid[data-home-layout="demo-split"] .sg-logger-card .kpi-box { padding: 5px 3px; }
+.atlas-workout-grid[data-home-layout="demo-split"] .sg-logger-card .kpi-box strong { font-size: 11px; }
+.atlas-workout-grid[data-home-layout="demo-split"] .sg-logger-card .mini-chart-box { display: none; }
+.atlas-workout-grid[data-home-layout="demo-split"] .set-table-head, .atlas-workout-grid[data-home-layout="demo-split"] .set-row { grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr) 30px !important; gap: 3px !important; }
+.atlas-workout-grid[data-home-layout="demo-split"] .set-table-head span:nth-child(4), .atlas-workout-grid[data-home-layout="demo-split"] .set-table-head span:nth-child(5), .atlas-workout-grid[data-home-layout="demo-split"] .set-row .set-rpe, .atlas-workout-grid[data-home-layout="demo-split"] .set-row .set-note { display: none !important; }
+.atlas-workout-grid[data-home-layout="demo-split"] .set-row input { padding: 5px 3px !important; font-size: 13px !important; min-height: 32px !important; text-align: center; }
+.atlas-workout-grid[data-home-layout="demo-split"] .set-done-btn { min-width: 28px !important; min-height: 32px !important; padding: 0 !important; }
+.atlas-workout-grid[data-home-layout="visual-split"] { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-areas: "stage demo" "logger logger" "list list"; gap: 8px; align-items: start; }
+.atlas-workout-grid[data-home-layout="visual-split"] .atlas-stage-col { grid-area: stage; padding: 8px; }
+.atlas-workout-grid[data-home-layout="visual-split"] .sg-demo-card { grid-area: demo; padding: 8px; }
+.atlas-workout-grid[data-home-layout="visual-split"] .sg-logger-card { grid-area: logger; }
+.atlas-workout-grid[data-home-layout="visual-split"] .atlas-list-col { grid-area: list; }
+.atlas-workout-grid[data-home-layout="visual-split"] .atlas-stage-col .stage-body { grid-template-columns: 1fr !important; }
+.atlas-workout-grid[data-home-layout="visual-split"] .atlas-stage-col .muscle-info-card, .atlas-workout-grid[data-home-layout="visual-split"] .atlas-stage-col .physics-hud, .atlas-workout-grid[data-home-layout="visual-split"] .sg-demo-card .custom-img-row { display: none; }
+.atlas-workout-grid[data-home-layout="fast-log"] { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-areas: "logger logger" "demo stage" "list list"; gap: 8px; align-items: start; }
+.atlas-workout-grid[data-home-layout="fast-log"] .sg-logger-card { grid-area: logger; }
+.atlas-workout-grid[data-home-layout="fast-log"] .sg-demo-card { grid-area: demo; padding: 8px; }
+.atlas-workout-grid[data-home-layout="fast-log"] .atlas-stage-col { grid-area: stage; padding: 8px; }
+.atlas-workout-grid[data-home-layout="fast-log"] .atlas-list-col { grid-area: list; }
+.atlas-workout-grid[data-home-layout="fast-log"] .atlas-stage-col .stage-body { grid-template-columns: 1fr !important; }
+.atlas-workout-grid[data-home-layout="fast-log"] .atlas-stage-col .muscle-info-card, .atlas-workout-grid[data-home-layout="fast-log"] .atlas-stage-col .physics-hud, .atlas-workout-grid[data-home-layout="fast-log"] .sg-demo-card .custom-img-row { display: none; }
