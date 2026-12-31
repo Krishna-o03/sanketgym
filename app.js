@@ -501,13 +501,13 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
     });
 
     const quick = document.getElementById('explorerQuickMuscles');
-    quick.innerHTML = Object.entries(window.AnatomyEngine.MUSCLE_META).map(([k, v]) =>
+    quick.innerHTML = Object.entries(UNIFIED_MUSCLE_GROUPS).map(([k, v]) =>
       `<button class="mf-pill ${explorerMuscle === k ? 'active' : ''}" data-m="${k}">${v.label}</button>`
     ).join('');
     quick.querySelectorAll('.mf-pill').forEach((b) => {
       b.addEventListener('click', () => {
         explorerMuscle = explorerMuscle === b.dataset.m ? null : b.dataset.m;
-        const meta = window.AnatomyEngine.MUSCLE_META[explorerMuscle];
+        const meta = UNIFIED_MUSCLE_GROUPS[explorerMuscle] || window.AnatomyEngine.MUSCLE_META[explorerMuscle];
         if (meta) explorerView = meta.view;
         document.querySelectorAll('#explorerViewBar .view-pill').forEach((p) => p.classList.toggle('active', p.dataset.view === explorerView));
         renderExplorer();
@@ -515,11 +515,11 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
     });
 
     const matches = explorerMuscle
-      ? getAllExercises().filter((e) => e.primary.includes(explorerMuscle) || e.secondary.includes(explorerMuscle))
+      ? getAllExercises().filter((e) => exerciseMatchesCategory(e, explorerMuscle)).sort((a, b) => (exercisePrimaryMatches(b, explorerMuscle) ? 1 : 0) - (exercisePrimaryMatches(a, explorerMuscle) ? 1 : 0))
       : getAllExercises().slice(0, 25);
 
     document.getElementById('explorerMuscleTitle').textContent = explorerMuscle
-      ? window.AnatomyEngine.MUSCLE_META[explorerMuscle].label
+      ? (UNIFIED_MUSCLE_GROUPS[explorerMuscle]?.label || window.AnatomyEngine.MUSCLE_META[explorerMuscle]?.label || 'Featured Global Exercises')
       : 'Featured Global Exercises';
     document.getElementById('explorerMuscleCount').textContent = `${matches.length} matching exercises`;
 
@@ -539,7 +539,32 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
       });
     });
   }
+  const UNIFIED_MUSCLE_GROUPS = {
+chest:     { label: 'Chest (Upper · Mid · Lower)', view: 'front', keys: ['upper_pec', 'mid_pec', 'lower_pec'] },
+back:      { label: 'Back (Lats · Traps · Rhomboids · Lower)', view: 'back', keys: ['lats', 'traps_mid', 'rhomboids', 'erectors', 'traps_upper'] },
+shoulders: { label: 'Shoulders (Front · Side · Rear · Traps)', view: 'front', keys: ['front_delt', 'side_delt', 'rear_delt', 'traps_upper'] },
+biceps:    { label: 'Biceps & Brachialis', view: 'front', keys: ['biceps', 'brachialis'] },
+triceps:   { label: 'Triceps', view: 'back', keys: ['triceps'] },
+forearms:  { label: 'Forearms & Grip', view: 'front', keys: ['forearms'] },
+legs:      { label: 'Legs (Quads · Hams · Glutes · Calves)', view: 'front', keys: ['quads', 'hamstrings', 'glutes', 'calves', 'adductors', 'hip_flexors'] },
+glutes:    { label: 'Glutes', view: 'back', keys: ['glutes'] },
+core:      { label: 'Core & Abs (Upper · Lower · Obliques)', view: 'front', keys: ['abs_upper', 'abs_mid', 'abs_lower', 'obliques', 'serratus'] },
+cardio:    { label: 'Full Body / Cardio', view: 'front', keys: ['cardio_core'] }
+};
 
+function exerciseMatchesCategory(ex, catKey) {
+if (!catKey) return true;
+const grp = UNIFIED_MUSCLE_GROUPS[catKey];
+const keys = grp ? grp.keys : [catKey];
+return ex.primary.some((k) => keys.includes(k)) || ex.secondary.some((k) => keys.includes(k));
+}
+
+function exercisePrimaryMatches(ex, catKey) {
+const grp = UNIFIED_MUSCLE_GROUPS[catKey];
+const keys = grp ? grp.keys : [catKey];
+return ex.primary.some((k) => keys.includes(k));
+}
+  
   // --- Universal 500+ Exercise Library ---
   function initLibraryFilters() {
     const eqSel = document.getElementById('libEquipFilter');
@@ -548,8 +573,8 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
         .map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 
     const mSel = document.getElementById('libMuscleFilter');
-    mSel.innerHTML = `<option value="">All Muscles</option>` +
-      Object.entries(window.AnatomyEngine.MUSCLE_META)
+    mSel.innerHTML = `<option value="">All Muscle Categories</option>` +
+      Object.entries(UNIFIED_MUSCLE_GROUPS)
         .map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
   }
 
@@ -560,11 +585,12 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
     const all = getAllExercises();
     const filtered = all.filter((e) => {
       if (eq && e.equipment !== eq) return false;
-      if (m && !e.primary.includes(m) && !e.secondary.includes(m)) return false;
+      if (m && !exerciseMatchesCategory(e, m)) return false;
       if (q && !e.name.toLowerCase().includes(q) && !e.equipmentLabel.toLowerCase().includes(q)) return false;
       return true;
     });
-
+    if (m) filtered.sort((a, b) => (exercisePrimaryMatches(b, m) ? 1 : 0) - (exercisePrimaryMatches(a, m) ? 1 : 0));
+    
     document.getElementById('libCountBadge').textContent = `${filtered.length} of ${all.length} exercises`;
     const mount = document.getElementById('libraryList');
 
