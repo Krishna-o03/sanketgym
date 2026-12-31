@@ -80,6 +80,7 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
   let explorerView = 'front';
   let explorerMuscle = null;
   let draftSets = [];
+  let editingLogId = null;
   let restSeconds = 90;
   let restTimerId = null;
 
@@ -247,6 +248,9 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
             json.data.logs,
             (l) => l.id || `${l.date}|${l.exercise}|${JSON.stringify(l.sets || [])}`
           );
+          const mergedDeleted = Array.from(new Set([...(state.deletedLogKeys || []), ...(json.data.deletedLogKeys || [])]));
+          const delSet = new Set(mergedDeleted);
+          const finalLogs = mergedLogs.filter((l) => !delSet.has(l.id || `${l.date}|${l.exercise}|${JSON.stringify(l.sets || [])}`));
           const mergedBody = mergeByKey(
             state.bodyMetrics,
             json.data.bodyMetrics,
@@ -272,7 +276,8 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
             ...state,
             ...json.data,
             weeklyPlan: json.data.weeklyPlan || state.weeklyPlan,
-            logs: mergedLogs,
+            logs: finalLogs,
+            deletedLogKeys: mergedDeleted,
             bodyMetrics: mergedBody,
             customExercises: mergedCustomEx,
             customImages: mergedImages,
@@ -513,6 +518,9 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
   }
 
   function openInspector(ex) {
+    editingLogId = null;
+    const saveBtn = document.getElementById('btnFinishSession');
+    if (saveBtn) saveBtn.textContent = 'Save Workout to History';
     activeExercise = ex;
     activeAnatomyView = window.AnatomyEngine.bestViewFor(ex.primary);
     document.getElementById('inspectorPanel').classList.remove('hidden');
@@ -605,6 +613,43 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
     });
   }
 
+  function getLogKey(l) {
+    return l.id || `${l.date}|${l.exercise}|${JSON.stringify(l.sets || [])}`;
+  }
+
+  function editLogEntry(logKey) {
+    const target = state.logs.find((l) => getLogKey(l) === logKey);
+    if (!target) return;
+    const ex = findExercise(target.exercise);
+    switchTab('workout');
+    openInspector(ex);
+    editingLogId = logKey;
+    draftSets = (target.sets || []).map((s) => ({
+      weight: s.weight ?? '',
+      reps: s.reps ?? 15,
+      rpe: s.rpe ?? 8,
+      note: s.note || '',
+      done: false
+    }));
+    renderSetRows();
+    const saveBtn = document.getElementById('btnFinishSession');
+    if (saveBtn) saveBtn.textContent = `Update Log (${target.date})`;
+    const panel = document.getElementById('setRowsMount');
+    if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  async function deleteLogEntry(logKey) {
+    const target = state.logs.find((l) => getLogKey(l) === logKey);
+    if (!target) return;
+    if (!confirm(`Delete ${target.exercise} log from ${target.date}?`)) return;
+    state.logs = state.logs.filter((l) => getLogKey(l) !== logKey);
+    state.deletedLogKeys = Array.from(new Set([...(state.deletedLogKeys || []), logKey]));
+    await saveLocalState();
+    syncWithCloud('push');
+    if (activeExercise) openInspector(activeExercise);
+    renderProgress();
+  }
+
   function renderInspectorProgression(hist) {
     const chartMount = document.getElementById('inspChartMount');
     const listMount = document.getElementById('inspHistoryList');
@@ -634,10 +679,18 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
         `).join('')}
       </svg>`;
 
-    listMount.innerHTML = hist.slice(0, 5).map((h) => {
+    listMount.innerHTML = hist.slice(0, 8).map((h) => {
+      const k = getLogKey(h);
       const summary = h.sets.map((s) => `${s.weight}kg×${s.reps}`).join(' · ');
-      return `<div class="hist-chip"><span>${h.date}</span><span>${summary}</span></div>`;
+      return `<div class="hist-chip" style="gap:6px;align-items:center;">
+        <span>${h.date}</span>
+        <span style="flex:1;text-align:right;">${summary}</span>
+        <button type="button" class="btn-ghost btn-sm" data-edit-log="${k}" style="padding:2px 6px;min-height:24px;font-size:11px;" title="Edit">✏️</button>
+        <button type="button" class="btn-ghost btn-sm" data-del-log="${k}" style="padding:2px 6px;min-height:24px;font-size:11px;color:#ff6b6b;" title="Delete">🗑️</button>
+      </div>`;
     }).join('');
+    listMount.querySelectorAll('[data-edit-log]').forEach((b) => b.addEventListener('click', () => editLogEntry(b.dataset.editLog)));
+    listMount.querySelectorAll('[data-del-log]').forEach((b) => b.addEventListener('click', () => deleteLogEntry(b.dataset.delLog)));
   }
 
   // --- Anatomy Explorer ---
@@ -792,6 +845,7 @@ return ex.primary.some((k) => keys.includes(k));
     mount.querySelectorAll('[data-lib-add]').forEach((b) => {
       b.addEventListener('click', () => {
         state.weeklyPlan[state.activeDay] = state.weeklyPlan[state.activeDay] || [];
+        if (state.weeklyPlan[state.activeDay].includes(b.dataset.libAdd)) { b.textContent = 'Already Added'; return; }
         state.weeklyPlan[state.activeDay].push(b.dataset.libAdd);
         saveLocalState();
         renderDayStrip();
@@ -855,16 +909,24 @@ return ex.primary.some((k) => keys.includes(k));
       byDate[l.date].push(l);
     });
     const dates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
-    document.getElementById('historyCalendarMount').innerHTML = dates.length
+    const histCal = document.getElementById('historyCalendarMount');
+    histCal.innerHTML = dates.length
       ? dates.map((dt) => `
           <div class="history-card">
             <strong>${dt}</strong>
-            ${byDate[dt].map((l) => `
-              <div class="muted-text" style="margin-top:4px">
-                <b style="color:#f2f4f8">${l.exercise}</b>: ${l.sets.map((s) => `${s.weight}kg×${s.reps}${s.rpe ? `@${s.rpe}` : ''}`).join(' · ')}
-              </div>`).join('')}
+            ${byDate[dt].map((l) => {
+              const k = getLogKey(l);
+              return `
+              <div class="muted-text" style="margin-top:6px;display:flex;align-items:center;gap:6px;">
+                <span style="flex:1;"><b style="color:#f2f4f8">${l.exercise}</b>: ${l.sets.map((s) => `${s.weight}kg×${s.reps}${s.rpe ? `@${s.rpe}` : ''}`).join(' · ')}</span>
+                <button type="button" class="btn-ghost btn-sm" data-cal-edit="${k}" style="padding:2px 6px;min-height:24px;font-size:11px;" title="Edit">✏️</button>
+                <button type="button" class="btn-ghost btn-sm" data-cal-del="${k}" style="padding:2px 6px;min-height:24px;font-size:11px;color:#ff6b6b;" title="Delete">🗑️</button>
+              </div>`;
+            }).join('')}
           </div>`).join('')
       : `<p class="muted-text">No logged workouts yet.</p>`;
+    histCal.querySelectorAll('[data-cal-edit]').forEach((b) => b.addEventListener('click', () => editLogEntry(b.dataset.calEdit)));
+    histCal.querySelectorAll('[data-cal-del]').forEach((b) => b.addEventListener('click', () => deleteLogEntry(b.dataset.calDel)));
 
     // 4. Body Metrics & Deltas
     const sortedBM = [...state.bodyMetrics].sort((a, b) => b.date.localeCompare(a.date));
@@ -1093,18 +1155,34 @@ return ex.primary.some((k) => keys.includes(k));
           note: s.note || ''
         }));
       if (!valid.length) return alert('Enter reps for at least one set.');
-      state.logs.push({
-        id: Date.now().toString(36),
-        date: localDay(),
-        day: state.activeDay,
-        exercise: activeExercise.name,
-        sets: valid
-      });
+      const today = localDay();
+      let existing = null;
+      if (editingLogId) {
+        existing = state.logs.find((l) => getLogKey(l) === editingLogId);
+      } else {
+        existing = state.logs.find((l) => l.date === today && l.exercise === activeExercise.name);
+      }
+      let msg = '';
+      if (existing) {
+        existing.sets = valid;
+        existing.day = state.activeDay;
+        msg = `Updated ${valid.length} set(s) for ${activeExercise.name} (${existing.date})!`;
+      } else {
+        state.logs.push({
+          id: Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+          date: today,
+          day: state.activeDay,
+          exercise: activeExercise.name,
+          sets: valid
+        });
+        msg = `Saved ${valid.length} set(s) for ${activeExercise.name}!`;
+      }
+      editingLogId = null;
       await saveLocalState();
       syncWithCloud('push');
       openInspector(activeExercise);
       renderProgress();
-      alert(`Saved ${valid.length} set(s) for ${activeExercise.name}!`);
+      alert(msg);
     });
 
     document.getElementById('btnSaveCustomImg').addEventListener('click', async () => {
@@ -1119,6 +1197,7 @@ return ex.primary.some((k) => keys.includes(k));
     document.getElementById('btnAddToDay').addEventListener('click', () => {
       openExercisePicker((ex) => {
         state.weeklyPlan[state.activeDay] = state.weeklyPlan[state.activeDay] || [];
+        if (state.weeklyPlan[state.activeDay].includes(ex.name)) { alert(`${ex.name} is already added for ${state.activeDay}.`); openInspector(ex); return; }
         state.weeklyPlan[state.activeDay].push(ex.name);
         saveLocalState();
         renderDayStrip();
