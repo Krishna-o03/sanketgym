@@ -397,9 +397,9 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
     draftSets = lastSets && lastSets.length
       ? lastSets.map((s) => ({ weight: s.weight, reps: s.reps, rpe: s.rpe || 8, note: s.note || '', done: false }))
       : [
-          { weight: '', reps: 10, rpe: 8, note: ex.angles.split('·')[0]?.trim() || '', done: false },
-          { weight: '', reps: 10, rpe: 8.5, note: '', done: false },
-          { weight: '', reps: 10, rpe: 9, note: '', done: false }
+          { weight: '', reps: 15, rpe: 8, note: ex.angles.split('·')[0]?.trim() || '', done: false },
+          { weight: '', reps: 15, rpe: 8.5, note: '', done: false },
+          { weight: '', reps: 15, rpe: 9, note: '', done: false }
         ];
     renderSetRows();
     renderInspectorProgression(hist);
@@ -421,7 +421,25 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
 
     mount.querySelectorAll('.set-row').forEach((row) => {
       const idx = parseInt(row.dataset.idx, 10);
-      row.querySelector('.set-w').addEventListener('input', (e) => { draftSets[idx].weight = e.target.value; if (idx === 0) renderInspectorAnatomy(); });
+      row.querySelector('.set-w').addEventListener('input', (e) => {
+        const val = e.target.value;
+        const prev = draftSets[idx].weight;
+        draftSets[idx].weight = val;
+        const allOthersEmpty = draftSets.every((s, i) => i === idx || s.weight === '' || s.weight === null || s.weight === undefined);
+        if (idx === 0 || allOthersEmpty) {
+          draftSets.forEach((s, i) => {
+            if (i === idx) return;
+            if (!s.customWeight || s.weight === '' || String(s.weight) === String(prev)) {
+              s.weight = val;
+              const inp = mount.querySelector(`.set-row[data-idx="${i}"] .set-w`);
+              if (inp) inp.value = val;
+            }
+          });
+        } else {
+          draftSets[idx].customWeight = true;
+        }
+        if (idx === 0 || allOthersEmpty) renderInspectorAnatomy();
+      });
       row.querySelector('.set-r').addEventListener('input', (e) => { draftSets[idx].reps = e.target.value; });
       row.querySelector('.set-rpe').addEventListener('input', (e) => { draftSets[idx].rpe = e.target.value; });
       row.querySelector('.set-note').addEventListener('input', (e) => { draftSets[idx].note = e.target.value; });
@@ -879,7 +897,7 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
     });
 
     document.getElementById('btnAddSet').addEventListener('click', () => {
-      const prev = draftSets[draftSets.length - 1] || { weight: '', reps: 10, rpe: 8, note: '' };
+      const prev = draftSets[draftSets.length - 1] || { weight: '', reps: 15, rpe: 8, note: '' };
       draftSets.push({ weight: prev.weight, reps: prev.reps, rpe: prev.rpe, note: '', done: false });
       renderSetRows();
     });
