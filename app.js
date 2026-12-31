@@ -127,14 +127,46 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
   }
 
   // --- Optional Netlify DB Cloud Sync ---
+  let hasCompletedInitialPull = false;
+
+  function mergeByKey(localArr, cloudArr, keyFn) {
+    const map = new Map();
+    (Array.isArray(cloudArr) ? cloudArr : []).forEach((item) => {
+      if (item) map.set(keyFn(item), item);
+    });
+    (Array.isArray(localArr) ? localArr : []).forEach((item) => {
+      if (item) map.set(keyFn(item), item);
+    });
+    return Array.from(map.values());
+  }
+
+  // --- Safe Non-Destructive Cloud Sync (Never Wipes Local or Cloud History) ---
   async function syncWithCloud(direction = 'pull') {
     const statusEl = document.getElementById('syncStatus');
     try {
+      // Safety guard: never allow an empty/fresh tab to overwrite cloud before pulling first
+      const localEmpty = (!state.logs || state.logs.length === 0)
+        && (!state.bodyMetrics || state.bodyMetrics.length === 0)
+        && (!state.customExercises || state.customExercises.length === 0);
+      if (direction === 'push' && !hasCompletedInitialPull && localEmpty) {
+        return { ok: true, skippedEmptyPush: true };
+      }
+
       const headers = { 'Content-Type': 'application/json' };
       if (state.cloudPassword) headers['X-App-Password'] = state.cloudPassword;
       const url = `/api/sync?key=${encodeURIComponent(state.vaultKey || 'default_athlete')}`;
+
+      let pushPayload = state;
+      if (direction === 'push') {
+        let dietBackup = null;
+        let weekMealBackup = null;
+        try { dietBackup = JSON.parse(localStorage.getItem('sanketgym_diet_v1') || 'null'); } catch (_) {}
+        try { weekMealBackup = JSON.parse(localStorage.getItem('sg_week_plan_v1') || 'null'); } catch (_) {}
+        pushPayload = { ...state, dietBackup, weekMealBackup };
+      }
+
       const res = await fetch(url, direction === 'push'
-        ? { method: 'POST', headers, body: JSON.stringify({ data: state }) }
+        ? { method: 'POST', headers, body: JSON.stringify({ data: pushPayload }) }
         : { method: 'GET', headers });
       if (!res.ok) {
         statusEl.textContent = res.status === 401 ? 'Cloud Locked · Check Password' : 'Offline Ready · Local Vault';
@@ -145,13 +177,71 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
         statusEl.textContent = 'Offline Ready · Local Vault';
         return { ok: true, configured: false };
       }
-      if (direction === 'pull' && json.data && json.data.weeklyPlan) {
-        state = { ...state, ...json.data, cloudPassword: state.cloudPassword };
-        await saveLocalState();
-        renderAll();
+      lastCloudProvider = json.provider || 'netlify-blobs';
+
+      if (direction === 'pull') {
+        hasCompletedInitialPull = true;
+        if (json.data && typeof json.data === 'object') {
+          isSyncingFromCloud = true;
+          // Save a local safety snapshot before merging
+          if (state.logs && state.logs.length > 0) {
+            try { localStorage.setItem('sanketgym_safety_backup_v1', JSON.stringify(state)); } catch (_) {}
+          }
+          const mergedLogs = mergeByKey(
+            state.logs,
+            json.data.logs,
+            (l) => l.id || `${l.date}|${l.exercise}|${JSON.stringify(l.sets || [])}`
+          );
+          const mergedBody = mergeByKey(
+            state.bodyMetrics,
+            json.data.bodyMetrics,
+            (b) => b.id || b.date
+          );
+          const mergedCustomEx = mergeByKey(
+            state.customExercises,
+            json.data.customExercises,
+            (ex) => ex.name
+          );
+          const mergedImages = { ...(json.data.customImages || {}), ...(state.customImages || {}) };
+          const hadLocalOnlyData =
+            mergedLogs.length > (Array.isArray(json.data.logs) ? json.data.logs.length : 0) ||
+            mergedBody.length > (Array.isArray(json.data.bodyMetrics) ? json.data.bodyMetrics.length : 0) ||
+            mergedCustomEx.length > (Array.isArray(json.data.customExercises) ? json.data.customExercises.length : 0);
+
+          state = {
+            ...state,
+            ...json.data,
+            weeklyPlan: json.data.weeklyPlan || state.weeklyPlan,
+            logs: mergedLogs,
+            bodyMetrics: mergedBody,
+            customExercises: mergedCustomEx,
+            customImages: mergedImages,
+            cloudPassword: state.cloudPassword,
+            vaultKey: state.vaultKey
+          };
+
+          // Restore diet & weekly meal backups if local storage is empty
+          if (json.data.dietBackup && !localStorage.getItem('sanketgym_diet_v1')) {
+            try { localStorage.setItem('sanketgym_diet_v1', JSON.stringify(json.data.dietBackup)); } catch (_) {}
+          }
+          if (json.data.weekMealBackup && !localStorage.getItem('sg_week_plan_v1')) {
+            try { localStorage.setItem('sg_week_plan_v1', JSON.stringify(json.data.weekMealBackup)); } catch (_) {}
+          }
+
+          await saveLocalState(true);
+          isSyncingFromCloud = false;
+          renderAll();
+
+          // If local had workouts not yet in cloud, push the merged superset back up safely
+          if (hadLocalOnlyData) {
+            scheduleCloudPush();
+          }
+        }
       }
-      statusEl.textContent = `Cloud Synced · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-      return { ok: true, configured: true };
+
+      const label = lastCloudProvider === 'vercel-kv' ? 'Vercel KV' : 'Vercel Cloud';
+      statusEl.textContent = `${label} Synced · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      return { ok: true, configured: true, provider: lastCloudProvider };
     } catch (_) {
       statusEl.textContent = 'Offline Ready · Local Vault';
       return { ok: false };
