@@ -140,30 +140,86 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
     return Array.from(map.values());
   }
 
-  // --- Safe Non-Destructive Cloud Sync (Never Wipes Local or Cloud History) ---
+  function getActiveUserKey() {
+    return String(state.vaultKey || 'sanket').trim().toLowerCase() || 'sanket';
+  }
+
+  function mergeDietObjects(localDiet, cloudDiet) {
+    if (!localDiet && !cloudDiet) return null;
+    if (!localDiet) return cloudDiet;
+    if (!cloudDiet) return localDiet;
+    const mergedLogs = { ...(cloudDiet.logs || {}) };
+    Object.entries(localDiet.logs || {}).forEach(([day, arr]) => {
+      const existing = Array.isArray(mergedLogs[day]) ? mergedLogs[day] : [];
+      const incoming = Array.isArray(arr) ? arr : [];
+      mergedLogs[day] = mergeByKey(incoming, existing, (x) => x.uid || `${x.id}|${x.meal}|${x.name}`);
+    });
+    const mergedCustom = mergeByKey(localDiet.customFoods, cloudDiet.customFoods, (f) => f.id || f.name);
+    return {
+      ...cloudDiet,
+      ...localDiet,
+      logs: mergedLogs,
+      customFoods: mergedCustom
+    };
+  }
+
+  // Auto-sync whenever Diet, Weekly Meal Planner, Theme/Language, or Font Settings change
+  (function hookExtraStorageSync() {
+    if (window.__sgStorageHooked) return;
+    window.__sgStorageHooked = true;
+    const origSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      origSetItem.apply(this, arguments);
+      if (!isSyncingFromCloud && typeof k === 'string' && (
+        k.startsWith('sanketgym_diet_v1_') ||
+        k.startsWith('sanketgym_weekplan_v1_') ||
+        k === 'sanketgym_power_prefs_v1' ||
+        k === 'sg_extra_settings_v1'
+      )) {
+        scheduleCloudPush();
+      }
+    };
+  })();
+
+  // --- Full Two-Way Phone <-> PC Cloud Sync (Non-Destructive Merge for Everything) ---
   async function syncWithCloud(direction = 'pull') {
     const statusEl = document.getElementById('syncStatus');
     try {
-      // Safety guard: never allow an empty/fresh tab to overwrite cloud before pulling first
+      const userKey = getActiveUserKey();
+      const dietKey = `sanketgym_diet_v1_${userKey}`;
+      const weekKey = `sanketgym_weekplan_v1_${userKey}`;
+      const prefsKey = 'sanketgym_power_prefs_v1';
+      const extraKey = 'sg_extra_settings_v1';
+
+      let localDiet = null, localWeek = null, localPrefs = null, localExtra = null;
+      try { localDiet = JSON.parse(localStorage.getItem(dietKey) || 'null'); } catch (_) {}
+      try { localWeek = JSON.parse(localStorage.getItem(weekKey) || 'null'); } catch (_) {}
+      try { localPrefs = JSON.parse(localStorage.getItem(prefsKey) || 'null'); } catch (_) {}
+      try { localExtra = JSON.parse(localStorage.getItem(extraKey) || 'null'); } catch (_) {}
+
       const localEmpty = (!state.logs || state.logs.length === 0)
         && (!state.bodyMetrics || state.bodyMetrics.length === 0)
-        && (!state.customExercises || state.customExercises.length === 0);
+        && (!state.customExercises || state.customExercises.length === 0)
+        && !localDiet && !localWeek;
       if (direction === 'push' && !hasCompletedInitialPull && localEmpty) {
         return { ok: true, skippedEmptyPush: true };
       }
 
       const headers = { 'Content-Type': 'application/json' };
       if (state.cloudPassword) headers['X-App-Password'] = state.cloudPassword;
-      const url = `/api/sync?key=${encodeURIComponent(state.vaultKey || 'default_athlete')}`;
+      const url = `/api/sync?key=${encodeURIComponent(userKey)}`;
 
-      let pushPayload = state;
-      if (direction === 'push') {
-        let dietBackup = null;
-        let weekMealBackup = null;
-        try { dietBackup = JSON.parse(localStorage.getItem('sanketgym_diet_v1') || 'null'); } catch (_) {}
-        try { weekMealBackup = JSON.parse(localStorage.getItem('sg_week_plan_v1') || 'null'); } catch (_) {}
-        pushPayload = { ...state, dietBackup, weekMealBackup };
-      }
+      const pushPayload = direction === 'push'
+        ? {
+            ...state,
+            syncedExtra: {
+              diet: localDiet,
+              weekPlan: localWeek,
+              powerPrefs: localPrefs,
+              extraSettings: localExtra
+            }
+          }
+        : null;
 
       const res = await fetch(url, direction === 'push'
         ? { method: 'POST', headers, body: JSON.stringify({ data: pushPayload }) }
@@ -183,7 +239,6 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
         hasCompletedInitialPull = true;
         if (json.data && typeof json.data === 'object') {
           isSyncingFromCloud = true;
-          // Save a local safety snapshot before merging
           if (state.logs && state.logs.length > 0) {
             try { localStorage.setItem('sanketgym_safety_backup_v1', JSON.stringify(state)); } catch (_) {}
           }
@@ -203,10 +258,15 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
             (ex) => ex.name
           );
           const mergedImages = { ...(json.data.customImages || {}), ...(state.customImages || {}) };
+          const cloudExtra = json.data.syncedExtra || {};
+          const mergedDiet = mergeDietObjects(localDiet, cloudExtra.diet || json.data.dietBackup);
+          const mergedWeek = cloudExtra.weekPlan || localWeek || json.data.weekMealBackup;
+
           const hadLocalOnlyData =
             mergedLogs.length > (Array.isArray(json.data.logs) ? json.data.logs.length : 0) ||
             mergedBody.length > (Array.isArray(json.data.bodyMetrics) ? json.data.bodyMetrics.length : 0) ||
-            mergedCustomEx.length > (Array.isArray(json.data.customExercises) ? json.data.customExercises.length : 0);
+            mergedCustomEx.length > (Array.isArray(json.data.customExercises) ? json.data.customExercises.length : 0) ||
+            (mergedDiet && JSON.stringify(mergedDiet) !== JSON.stringify(cloudExtra.diet || null));
 
           state = {
             ...state,
@@ -220,19 +280,23 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
             vaultKey: state.vaultKey
           };
 
-          // Restore diet & weekly meal backups if local storage is empty
-          if (json.data.dietBackup && !localStorage.getItem('sanketgym_diet_v1')) {
-            try { localStorage.setItem('sanketgym_diet_v1', JSON.stringify(json.data.dietBackup)); } catch (_) {}
+          if (mergedDiet) {
+            try { localStorage.setItem(dietKey, JSON.stringify(mergedDiet)); } catch (_) {}
           }
-          if (json.data.weekMealBackup && !localStorage.getItem('sg_week_plan_v1')) {
-            try { localStorage.setItem('sg_week_plan_v1', JSON.stringify(json.data.weekMealBackup)); } catch (_) {}
+          if (mergedWeek) {
+            try { localStorage.setItem(weekKey, JSON.stringify(mergedWeek)); } catch (_) {}
+          }
+          if (cloudExtra.powerPrefs && !localPrefs) {
+            try { localStorage.setItem(prefsKey, JSON.stringify(cloudExtra.powerPrefs)); } catch (_) {}
+          }
+          if (cloudExtra.extraSettings && !localExtra) {
+            try { localStorage.setItem(extraKey, JSON.stringify(cloudExtra.extraSettings)); } catch (_) {}
           }
 
           await saveLocalState(true);
           isSyncingFromCloud = false;
           renderAll();
 
-          // If local had workouts not yet in cloud, push the merged superset back up safely
           if (hadLocalOnlyData) {
             scheduleCloudPush();
           }
@@ -1143,6 +1207,10 @@ return ex.primary.some((k) => keys.includes(k));
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
     syncWithCloud('pull');
+    window.addEventListener('online', () => { syncWithCloud('pull'); });
+    setInterval(() => {
+      if (document.visibilityState === 'visible' && navigator.onLine) syncWithCloud('pull');
+    }, 60000);
   }
 
   document.addEventListener('DOMContentLoaded', init);
