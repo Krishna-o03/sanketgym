@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sanketgym-vercel-v2.6.8';
+const CACHE_NAME = 'sanketgym-vercel-v2.7.0';
 const ASSETS = [
   '/',
   '/index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   '/anatomy.js',
   '/diagram.js',
   '/exercises.js',
+  '/exercises-indian-gym.js',
   '/extras.js',
   '/app.js',
   '/diet-photos.js',
