@@ -1342,3 +1342,86 @@ body.sg-compact-cards .card {
 body.sg-high-contrast {
   --muted: #d2d8e4 !important;
 }
+/* === v2.6.5: COMPACT DENSE DIET GRID (2-COL PHONE · 6-COL / 18-PER-SCREEN PC) === */
+.diet-foods-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+}
+@media (min-width: 640px) {
+  .diet-foods-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+}
+@media (min-width: 960px) {
+  .diet-foods-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 8px !important; }
+}
+@media (min-width: 1280px) {
+  .diet-foods-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 8px !important; }
+}
+.diet-food-card {
+  border-radius: 10px !important;
+  display: flex;
+  flex-direction: column;
+}
+.diet-card-photo {
+  aspect-ratio: 16 / 10 !important;
+  max-height: 84px;
+}
+@media (min-width: 960px) {
+  .diet-card-photo { max-height: 92px; }
+}
+.diet-card-photo img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.dphoto-pro, .dphoto-meal {
+  font-size: 9px !important;
+  padding: 2px 5px !important;
+  border-radius: 6px !important;
+}
+.diet-card-body {
+  padding: 6px !important;
+  gap: 4px !important;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.diet-card-body .diet-tags {
+  display: none !important;
+}
+.diet-card-body h4 {
+  font-size: 11.5px !important;
+  line-height: 1.25 !important;
+  margin: 0 !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 28px;
+}
+.diet-card-body .muted-text {
+  font-size: 9.5px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.diet-macro-strip {
+  padding: 4px 2px !important;
+  gap: 2px !important;
+  font-size: 8.5px !important;
+  border-radius: 7px !important;
+}
+.diet-macro-strip b {
+  font-size: 10.5px !important;
+  display: block;
+}
+.diet-card-btn-row {
+  gap: 4px !important;
+  padding-top: 2px !important;
+}
+.diet-card-btn-row button {
+  padding: 5px 4px !important;
+  font-size: 10px !important;
+  min-height: 28px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
