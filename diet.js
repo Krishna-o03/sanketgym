@@ -2,7 +2,7 @@
 // 306 Breakfast · 320 Lunch · 312 Dinner · 306 Instant Mid-Meal Cravings + Photos & Step-by-Step Recipes
 (() => {
   const DIET_STORAGE_PREFIX = 'sanketgym_diet_v1_';
-  const PAGE_SIZE = 24;
+  const PAGE_SIZE = 36;
 
   function getActiveUser() {
     try {
@@ -469,7 +469,7 @@
 
     if (moreWrap) {
       if (slice.length < list.length) {
-        moreWrap.innerHTML = `<button class="btn-primary" id="btnLoadMoreFoods">Load 24 More Dishes (${slice.length} / ${list.length})</button>`;
+        moreWrap.innerHTML = `<button class="btn-primary" id="btnLoadMoreFoods">Load 36 More Dishes (${slice.length} / ${list.length})</button>`;
         moreWrap.querySelector('#btnLoadMoreFoods').addEventListener('click', () => {
           visibleFoodLimit += PAGE_SIZE;
           renderDietFoods();
