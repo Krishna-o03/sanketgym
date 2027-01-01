@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sanketgym-vercel-v2.8.0';
+const CACHE_NAME = 'sanketgym-vercel-v2.8.1';
 const ASSETS = [
   '/',
   '/index.html',
@@ -20,11 +20,13 @@ const ASSETS = [
   '/apple-touch-icon.png'
 ];
 
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
   );
 });
+
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -34,9 +36,11 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+
 
   if (request.url.includes('/api/')) {
     event.respondWith(
@@ -47,6 +51,7 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
 
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
