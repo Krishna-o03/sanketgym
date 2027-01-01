@@ -1,5 +1,5 @@
 /**
- * GYM ATLAS v2.8.1 — 121 Unique Studio Form Demo Photo Router
+ * GYM ATLAS v2.8.2 — 121 Unique Studio Form Demo Photo Router
  * Registers 88 lazy-loaded studio START/END photos (/demos/<key>.jpg)
  * alongside the 33 built-in embedded demos in diagram.js = 121 unique photos.
  * Includes automatic graceful fallback to the closest built-in demo if /demos/ is offline.
@@ -166,24 +166,36 @@
 
   DE.resolveDemoKey = smartResolveDemoKey;
 
-  DE.getImageSrc = function (ex) {
+  DE.getImageSrc = function (ex, customImageUrl) {
+    if (customImageUrl) return customImageUrl;
     const key = smartResolveDemoKey(ex);
     return DEMOS[key] || DEMOS[NEW_DEMOS_FALLBACK[key]] || DEMOS.bench;
   };
 
   if (typeof DE.render === 'function') {
     const origRender = DE.render.bind(DE);
-    DE.render = function (ex) {
-      let html = origRender(ex);
-      const key = smartResolveDemoKey(ex);
-      const fbKey = NEW_DEMOS_FALLBACK[key];
-      if (fbKey && DEMOS[fbKey] && typeof html === 'string' && html.indexOf('demos/' + key + '.jpg') !== -1) {
-        html = html.replace(
-          'src="demos/' + key + '.jpg"',
-          'src="demos/' + key + '.jpg" data-fb="' + fbKey + '" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=window.DiagramEngine.DEMOS[this.dataset.fb]||this.src;}"'
-        );
+    DE.render = function (container, ex, customImageUrl) {
+      const res = origRender(container, ex, customImageUrl);
+      if (container && !customImageUrl && ex) {
+        const key = smartResolveDemoKey(ex);
+        const newSrc = DEMOS[key];
+        const img = container.querySelector && container.querySelector('.diagram-real-img');
+        if (img && newSrc) {
+          const fbKey = NEW_DEMOS_FALLBACK[key];
+          if (fbKey && DEMOS[fbKey]) {
+            img.onerror = function () {
+              if (!this.dataset.f) {
+                this.dataset.f = '1';
+                this.src = DEMOS[fbKey] || DEMOS.bench;
+              }
+            };
+          }
+          if (img.getAttribute('src') !== newSrc) {
+            img.setAttribute('src', newSrc);
+          }
+        }
       }
-      return html;
+      return res;
     };
   }
 
