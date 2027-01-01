@@ -120,7 +120,22 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
     }
   }
 
-  async function saveLocalState() {
+  let isSyncingFromCloud = false;
+  let lastCloudProvider = 'vercel-db';
+  let cloudPushTimer = null;
+
+  function scheduleCloudPush(delayMs = 400) {
+    if (isSyncingFromCloud) return;
+    clearTimeout(cloudPushTimer);
+    cloudPushTimer = setTimeout(() => {
+      syncWithCloud('push');
+    }, delayMs);
+  }
+
+  async function saveLocalState(skipPush = false) {
+    if (!skipPush && !isSyncingFromCloud) {
+      state.weeklyPlanUpdatedAt = Date.now();
+    }
     try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (_) {}
     try {
       const db = await openDB();
@@ -129,6 +144,9 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
         tx.objectStore(STORE_NAME).put(state, 'vault');
       }
     } catch (_) {}
+    if (!skipPush && !isSyncingFromCloud) {
+      scheduleCloudPush(400);
+    }
   }
 
   // --- Optional Netlify DB Cloud Sync ---
@@ -270,7 +288,14 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
           const mergedDiet = mergeDietObjects(localDiet, cloudExtra.diet || json.data.dietBackup);
           const mergedWeek = cloudExtra.weekPlan || localWeek || json.data.weekMealBackup;
 
+          const localPlanTs = Number(state.weeklyPlanUpdatedAt) || 0;
+          const cloudPlanTs = Number(json.data.weeklyPlanUpdatedAt) || 0;
+          const keepLocalPlan = localPlanTs > cloudPlanTs && state.weeklyPlan;
+          const resolvedWeeklyPlan = keepLocalPlan ? state.weeklyPlan : (json.data.weeklyPlan || state.weeklyPlan);
+          const resolvedPlanTs = Math.max(localPlanTs, cloudPlanTs);
+
           const hadLocalOnlyData =
+            keepLocalPlan ||
             mergedLogs.length > (Array.isArray(json.data.logs) ? json.data.logs.length : 0) ||
             mergedBody.length > (Array.isArray(json.data.bodyMetrics) ? json.data.bodyMetrics.length : 0) ||
             mergedCustomEx.length > (Array.isArray(json.data.customExercises) ? json.data.customExercises.length : 0) ||
@@ -279,7 +304,8 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
           state = {
             ...state,
             ...json.data,
-            weeklyPlan: json.data.weeklyPlan || state.weeklyPlan,
+            weeklyPlan: resolvedWeeklyPlan,
+            weeklyPlanUpdatedAt: resolvedPlanTs,
             logs: finalLogs,
             deletedLogKeys: mergedDeleted,
             bodyMetrics: mergedBody,
