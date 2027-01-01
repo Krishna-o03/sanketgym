@@ -69,6 +69,10 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
   };
 
   let activeExercise = null;
+  let currentTab = 'workout';
+  let inspectorReturnTab = null;
+  let inspectorReturnScroll = 0;
+  let isHandlingPopstate = false;
   let activeAnatomyView = 'front';
   let showPhysics = false;
   let showOverlay = true;
@@ -533,6 +537,33 @@ const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
     ].join('');
     document.getElementById('inspMuscles').innerHTML = mChips;
 
+    const inspTop = document.querySelector('#tab-workout .inspector-top');
+    if (inspTop) {
+      let bar = document.getElementById('inspQuickActions');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'inspQuickActions';
+        bar.className = 'btn-group';
+        bar.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;width:100%;';
+        inspTop.appendChild(bar);
+      }
+      const backLabel = inspectorReturnTab === 'library'
+        ? '← Back to Library'
+        : inspectorReturnTab === 'anatomy'
+          ? '← Back to Anatomy'
+          : '← Back';
+      bar.innerHTML = `
+        <button type="button" class="btn-ghost btn-sm" id="btnInspBack">${backLabel}</button>
+        <button type="button" class="btn-primary btn-sm" id="btnInspAddToDay">+ Add to Day</button>
+      `;
+      document.getElementById('btnInspBack').addEventListener('click', () => {
+        returnFromInspector();
+      });
+      document.getElementById('btnInspAddToDay').addEventListener('click', () => {
+        if (activeExercise) openAddToDayModal(activeExercise.name);
+      });
+    }
+
     document.querySelectorAll('#inspectorPanel .view-pill').forEach((p) => {
       p.classList.toggle('active', p.dataset.view === activeAnatomyView);
     });
@@ -821,7 +852,10 @@ return ex.primary.some((k) => keys.includes(k));
       return;
     }
 
-    mount.innerHTML = filtered.slice(0, 80).map((ex) => `
+    mount.innerHTML = filtered.slice(0, 80).map((ex) => {
+      const plannedDays = DAYS.filter((d) => (state.weeklyPlan[d] || []).includes(ex.name));
+      const addLabel = plannedDays.length ? `+ Day (${plannedDays.length})` : '+ Add to Day';
+      return `
       <div class="lib-card">
         <div class="lib-card-left">
           <img class="ex-thumb" src="${window.DiagramEngine.getImageSrc(ex, state.customImages?.[ex.name])}" alt="" loading="lazy"/>
@@ -832,25 +866,19 @@ return ex.primary.some((k) => keys.includes(k));
         </div>
         <div class="btn-group">
           <button class="btn-ghost btn-sm" data-lib-inspect="${ex.name}">Inspect</button>
-          <button class="btn-primary btn-sm" data-lib-add="${ex.name}">+ ${state.activeDay.slice(0, 3)}</button>
+          <button class="btn-primary btn-sm" data-lib-add-day="${ex.name}">${addLabel}</button>
         </div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
 
     mount.querySelectorAll('[data-lib-inspect]').forEach((b) => {
       b.addEventListener('click', () => {
-        switchTab('workout');
-        openInspector(findExercise(b.dataset.libInspect));
+        openInspectorFromTab(findExercise(b.dataset.libInspect), 'library');
       });
     });
-    mount.querySelectorAll('[data-lib-add]').forEach((b) => {
+    mount.querySelectorAll('[data-lib-add-day]').forEach((b) => {
       b.addEventListener('click', () => {
-        state.weeklyPlan[state.activeDay] = state.weeklyPlan[state.activeDay] || [];
-        if (state.weeklyPlan[state.activeDay].includes(b.dataset.libAdd)) { b.textContent = 'Already Added'; return; }
-        state.weeklyPlan[state.activeDay].push(b.dataset.libAdd);
-        saveLocalState();
-        renderDayStrip();
-        renderDayExercises();
-        b.textContent = 'Added ✓';
+        openAddToDayModal(b.dataset.libAddDay);
       });
     });
   }
@@ -954,37 +982,166 @@ return ex.primary.some((k) => keys.includes(k));
       </div>`).join('');
   }
 
-  // --- Modals (Templates, Picker, Settings/Backup) ---
+  // --- Modals, Add-to-Day Sheet, Filtered Picker & Back Navigation ---
+  function pushNavHistory(payload, hash) {
+    if (isHandlingPopstate) return;
+    try {
+      history.pushState(payload, '', hash || location.hash || '#workout');
+    } catch (_) {}
+  }
+
+  function openInspectorFromTab(ex, fromTab) {
+    if (!ex) return;
+    inspectorReturnTab = fromTab || currentTab;
+    inspectorReturnScroll = window.scrollY || document.documentElement.scrollTop || 0;
+    switchTab('workout', { skipHistory: true });
+    openInspector(ex);
+    pushNavHistory({ gymAtlas: 'inspector', fromTab: inspectorReturnTab, scrollY: inspectorReturnScroll }, '#inspect');
+  }
+
+  function returnFromInspector(fromPopstate = false) {
+    const targetTab = inspectorReturnTab;
+    const targetScroll = inspectorReturnScroll;
+    inspectorReturnTab = null;
+    inspectorReturnScroll = 0;
+    if (targetTab && targetTab !== 'workout') {
+      switchTab(targetTab, { skipHistory: true, preserveScroll: true });
+      requestAnimationFrame(() => window.scrollTo(0, targetScroll || 0));
+      if (!fromPopstate && history.state && history.state.gymAtlas === 'inspector') {
+        try { history.replaceState({ gymAtlas: 'tab', tab: targetTab }, '', '#' + targetTab); } catch (_) {}
+      }
+    } else {
+      const panel = document.getElementById('inspectorPanel');
+      if (panel) panel.classList.add('hidden');
+      activeExercise = null;
+      renderDayExercises();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   function openModal(title, html) {
     document.getElementById('modalTitle').textContent = title;
     document.getElementById('modalBody').innerHTML = html;
     document.getElementById('modalBackdrop').classList.remove('hidden');
+    if (!history.state || history.state.gymAtlas !== 'modal') {
+      pushNavHistory({ gymAtlas: 'modal', prevTab: currentTab }, location.hash || '#' + currentTab);
+    }
   }
   function closeModal() {
     document.getElementById('modalBackdrop').classList.add('hidden');
   }
 
+  function openAddToDayModal(exName) {
+    const renderDayList = () => {
+      const rows = DAYS.map((day) => {
+        const list = state.weeklyPlan[day] || [];
+        const hasEx = list.includes(exName);
+        const isCurrent = day === state.activeDay;
+        return `
+          <div class="lib-card" style="padding:10px 12px;${isCurrent ? 'border-color:#ff3b30;' : ''}">
+            <div>
+              <h4 style="margin:0">${day}${isCurrent ? ' <span class="badge-eq" style="margin-left:4px">Active</span>' : ''}</h4>
+              <p class="muted-text" style="margin:2px 0 0">${list.length} exercise${list.length === 1 ? '' : 's'} planned</p>
+            </div>
+            <button type="button" class="${hasEx ? 'btn-ghost' : 'btn-primary'} btn-sm" data-pick-day="${day}" style="${hasEx ? 'color:#4ade80;border-color:#4ade80;' : ''}">
+              ${hasEx ? 'Added ✓' : '+ Add'}
+            </button>
+          </div>`;
+      }).join('');
+      const mount = document.getElementById('addToDayList');
+      if (!mount) return;
+      mount.innerHTML = rows;
+      mount.querySelectorAll('[data-pick-day]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const day = btn.dataset.pickDay;
+          state.weeklyPlan[day] = state.weeklyPlan[day] || [];
+          const idx = state.weeklyPlan[day].indexOf(exName);
+          if (idx === -1) {
+            state.weeklyPlan[day].push(exName);
+          } else {
+            state.weeklyPlan[day].splice(idx, 1);
+          }
+          saveLocalState();
+          renderDayStrip();
+          renderDayExercises();
+          if (currentTab === 'library') renderLibrary();
+          renderDayList();
+        });
+      });
+    };
+
+    openModal('Add to Workout Day', `
+      <p class="muted-text" style="margin:0 0 10px">Choose any day(s) for <b style="color:#f2f4f8">${exName}</b>. Tap a day again to remove.</p>
+      <div id="addToDayList" class="compact-ex-list"></div>
+      <div style="margin-top:12px;display:flex;justify-content:flex-end">
+        <button type="button" class="btn-primary btn-sm" id="btnAddToDayDone">Done</button>
+      </div>
+    `);
+    renderDayList();
+    const doneBtn = document.getElementById('btnAddToDayDone');
+    if (doneBtn) doneBtn.addEventListener('click', closeModal);
+  }
+
   function openExercisePicker(onPick, title = 'Add Exercise') {
+    const equipOpts = `<option value="">All Equipment</option>` +
+      Object.entries(window.ExerciseCatalog.EQUIPMENT_LABELS)
+        .map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    const muscleOpts = `<option value="">All Muscle Categories</option>` +
+      Object.entries(UNIFIED_MUSCLE_GROUPS)
+        .map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+
     openModal(title, `
-      <input type="search" id="pickerSearch" placeholder="Search 500+ exercises or type ANY machine..." />
+      <input type="search" id="pickerSearch" placeholder="Search 720+ exercises or type ANY machine..." />
+      <div class="filter-row" style="margin-top:8px">
+        <select id="pickerMuscleFilter">${muscleOpts}</select>
+        <select id="pickerEquipFilter">${equipOpts}</select>
+      </div>
+      <div class="lib-meta-row" style="margin-top:6px">
+        <span id="pickerCountBadge" class="muted-text"></span>
+      </div>
       <div id="pickerResults" class="compact-ex-list" style="margin-top:8px"></div>
     `);
     const renderPick = () => {
       const q = (document.getElementById('pickerSearch').value || '').trim();
-      const matches = getAllExercises().filter((e) => e.name.toLowerCase().includes(q.toLowerCase())).slice(0, 40);
+      const ql = q.toLowerCase();
+      const eq = document.getElementById('pickerEquipFilter').value;
+      const m = document.getElementById('pickerMuscleFilter').value;
+      const all = getAllExercises();
+      const filtered = all.filter((e) => {
+        if (eq && e.equipment !== eq) return false;
+        if (m && !exerciseMatchesCategory(e, m)) return false;
+        if (ql && !e.name.toLowerCase().includes(ql) && !e.equipmentLabel.toLowerCase().includes(ql)) return false;
+        return true;
+      });
+      if (m) filtered.sort((a, b) => (exercisePrimaryMatches(b, m) ? 1 : 0) - (exercisePrimaryMatches(a, m) ? 1 : 0));
+
+      const badge = document.getElementById('pickerCountBadge');
+      if (badge) badge.textContent = `${filtered.length} of ${all.length} exercises`;
+
+      const matches = filtered.slice(0, 80);
       const box = document.getElementById('pickerResults');
-      let html = matches.map((e) => `
+      const dayList = state.weeklyPlan[state.activeDay] || [];
+      let html = matches.map((e) => {
+        const already = dayList.includes(e.name);
+        return `
         <div class="lib-card">
-          <div><h4>${e.name}</h4><p>${e.equipmentLabel}</p></div>
-          <button class="btn-primary btn-sm" data-pick="${e.name}">Select</button>
-        </div>`).join('');
-      if (q && !matches.some((m) => m.name.toLowerCase() === q.toLowerCase())) {
+          <div class="lib-card-left">
+            <img class="ex-thumb" src="${window.DiagramEngine.getImageSrc(e, state.customImages?.[e.name])}" alt="" loading="lazy"/>
+            <div>
+              <h4>${e.name}</h4>
+              <p>${e.equipmentLabel} · ${e.primary.map((id) => window.AnatomyEngine.MUSCLE_META[id]?.label || id).join(', ')}</p>
+            </div>
+          </div>
+          <button class="${already ? 'btn-ghost' : 'btn-primary'} btn-sm" data-pick="${e.name}">${already ? 'Added ✓' : 'Select'}</button>
+        </div>`;
+      }).join('');
+      if (q && !matches.some((mx) => mx.name.toLowerCase() === ql)) {
         html = `<div class="lib-card">
           <div><h4>Auto-Build "${q}"</h4><p>Universal pattern inference</p></div>
           <button class="btn-primary btn-sm" id="btnPickInfer">Build & Select</button>
         </div>` + html;
       }
-      box.innerHTML = html;
+      box.innerHTML = html || `<p class="muted-text" style="padding:12px 0">No matching exercises for these filters.</p>`;
       box.querySelectorAll('[data-pick]').forEach((b) => {
         b.addEventListener('click', () => {
           closeModal();
@@ -1003,6 +1160,8 @@ return ex.primary.some((k) => keys.includes(k));
       }
     };
     document.getElementById('pickerSearch').addEventListener('input', renderPick);
+    document.getElementById('pickerMuscleFilter').addEventListener('change', renderPick);
+    document.getElementById('pickerEquipFilter').addEventListener('change', renderPick);
     renderPick();
   }
 
@@ -1068,12 +1227,19 @@ return ex.primary.some((k) => keys.includes(k));
     });
   }
 
-  function switchTab(tabId) {
+  function switchTab(tabId, opts = {}) {
+    const prevTab = currentTab;
+    currentTab = tabId;
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabId}`));
     document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
+    document.querySelectorAll('.side-btn[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
     if (tabId === 'anatomy') renderExplorer();
     if (tabId === 'library') renderLibrary();
     if (tabId === 'progress') renderProgress();
+    if (!opts.skipHistory && prevTab !== tabId) {
+      inspectorReturnTab = null;
+      pushNavHistory({ gymAtlas: 'tab', tab: tabId }, '#' + tabId);
+    }
   }
 
   function renderAll() {
@@ -1279,6 +1445,49 @@ return ex.primary.some((k) => keys.includes(k));
     document.getElementById('modalClose').addEventListener('click', closeModal);
     document.getElementById('modalBackdrop').addEventListener('click', (e) => {
       if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    // History API Back / Mobile Swipe-Back Guard
+    try {
+      history.replaceState({ gymAtlas: 'root', tab: 'workout' }, '', '#workout');
+    } catch (_) {}
+    document.addEventListener('click', (e) => {
+      const dietBtn = e.target && e.target.closest && e.target.closest('[data-tab="diet"]');
+      if (dietBtn && currentTab !== 'diet') {
+        currentTab = 'diet';
+        inspectorReturnTab = null;
+        pushNavHistory({ gymAtlas: 'tab', tab: 'diet' }, '#diet');
+      }
+    });
+    window.addEventListener('popstate', (e) => {
+      isHandlingPopstate = true;
+      try {
+        const backdrop = document.getElementById('modalBackdrop');
+        if (backdrop && !backdrop.classList.contains('hidden')) {
+          closeModal();
+          return;
+        }
+        if (inspectorReturnTab) {
+          returnFromInspector(true);
+          return;
+        }
+        const st = e.state;
+        if (st && st.tab && st.tab !== currentTab) {
+          if (st.tab === 'diet') {
+            const db = document.querySelector('[data-tab="diet"]');
+            if (db) db.click();
+          } else {
+            switchTab(st.tab, { skipHistory: true });
+          }
+          return;
+        }
+        if (currentTab !== 'workout') {
+          switchTab('workout', { skipHistory: true });
+          try { history.pushState({ gymAtlas: 'root', tab: 'workout' }, '', '#workout'); } catch (_) {}
+        }
+      } finally {
+        isHandlingPopstate = false;
+      }
     });
 
     renderAll();
