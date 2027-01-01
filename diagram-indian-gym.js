@@ -1,7 +1,7 @@
 /**
- * GYM ATLAS v2.8.0 — 105 Unique Studio Form Demo Photo Router
- * Registers 72 lazy-loaded studio START/END photos (/demos/<key>.jpg)
- * alongside the 33 built-in embedded demos in diagram.js = 105 unique photos.
+ * GYM ATLAS v2.8.1 — 121 Unique Studio Form Demo Photo Router
+ * Registers 88 lazy-loaded studio START/END photos (/demos/<key>.jpg)
+ * alongside the 33 built-in embedded demos in diagram.js = 121 unique photos.
  * Includes automatic graceful fallback to the closest built-in demo if /demos/ is offline.
  */
 (function () {
@@ -11,29 +11,43 @@
 
   const NEW_DEMOS_FALLBACK = {
     db_bench: 'bench', db_incline_press: 'incline', db_decline_press: 'bench',
-    db_fly: 'fly', db_incline_fly: 'fly', db_squeeze_press: 'bench',
-    machine_chest: 'bench', iso_incline_machine: 'incline', smith_incline: 'incline',
-    cable_cross: 'fly', low_cable_fly: 'fly',
+    decline_bb_bench: 'bench', db_fly: 'fly', db_incline_fly: 'fly',
+    db_squeeze_press: 'bench', machine_chest: 'bench', iso_incline_machine: 'incline',
+    smith_incline: 'incline', cable_cross: 'fly', low_cable_fly: 'fly',
+
     db_pullover: 'pulldown', pullover_machine: 'pulldown', chest_row: 'row',
     tbar_row: 'bb_row', db_row: 'row', close_lat_pulldown: 'pulldown',
     straight_arm_pulldown: 'pulldown', seated_cable_row: 'row', iso_high_row: 'pulldown',
     iso_low_row: 'row', pendlay_row: 'bb_row', meadows_row: 'row', chin_dip_assist: 'pullup',
+
     db_sh_press: 'ohp', arnold_press: 'ohp', machine_sh_press: 'ohp',
-    machine_lat_raise: 'raise', cable_lat_raise: 'raise', db_front_raise: 'raise',
-    face_pull: 'rear_delt', reverse_pec_deck: 'rear_delt', db_rear_fly: 'rear_delt', db_shrug: 'shrug',
+    landmine_press: 'ohp', machine_lat_raise: 'raise', cable_lat_raise: 'raise',
+    db_front_raise: 'raise', upright_row: 'raise', face_pull: 'rear_delt',
+    reverse_pec_deck: 'rear_delt', db_rear_fly: 'rear_delt', db_shrug: 'shrug',
+    neck_machine: 'shrug',
+
     incline_db_curl: 'curl', concentration_curl: 'curl', spider_curl: 'preacher_curl',
     cable_bicep_curl: 'curl', bayesian_curl: 'curl', machine_bicep_curl: 'preacher_curl',
-    ez_bar_curl: 'curl', wrist_curl: 'curl',
+    ez_bar_curl: 'curl', reverse_curl: 'curl', wrist_curl: 'curl',
+    reverse_wrist_curl: 'curl',
+
     db_kickback: 'tricep', rope_pushdown: 'tricep', vbar_pushdown: 'tricep',
     ez_skullcrusher: 'oh_tricep', db_oh_tricep: 'oh_tricep', cable_oh_tricep: 'oh_tricep',
     close_grip_bench: 'bench', bench_dip: 'dips', machine_tricep_dip: 'dips',
+    tate_press: 'oh_tricep',
+
     hack_squat: 'squat', belt_squat: 'squat', goblet_squat: 'squat', front_squat: 'squat',
-    bulgarian_split: 'lunge', walking_lunge: 'lunge', step_up: 'lunge',
-    sumo_deadlift: 'hinge', db_rdl: 'hinge', seated_leg_curl: 'leg_curl',
-    lying_leg_curl: 'leg_curl', hip_abduct: 'hip_thrust', glute_kickback: 'hip_thrust',
-    seated_calf: 'calf', standing_calf: 'calf',
+    smith_squat: 'squat', seated_leg_press: 'leg_press', bulgarian_split: 'lunge',
+    walking_lunge: 'lunge', step_up: 'lunge', sumo_deadlift: 'hinge',
+    trap_bar_deadlift: 'hinge', db_rdl: 'hinge', cable_pullthrough: 'hinge',
+    kb_swing: 'hinge', seated_leg_curl: 'leg_curl', lying_leg_curl: 'leg_curl',
+    hip_abduct: 'hip_thrust', glute_kickback: 'hip_thrust', seated_calf: 'calf',
+    standing_calf: 'calf',
+
     hyperext: 'hinge', twister_torso: 'abs', cable_crunch: 'abs',
-    ab_wheel: 'plank', russian_twist: 'abs', woodchop: 'abs'
+    decline_situp: 'abs', ab_wheel: 'plank', russian_twist: 'abs',
+    woodchop: 'abs', pallof_press: 'plank', sled_push: 'carry',
+    battle_ropes: 'cardio'
   };
 
   Object.keys(NEW_DEMOS_FALLBACK).forEach(function (k) {
@@ -49,6 +63,7 @@
     const eq = (ex.equipment || ex.equip || '').toLowerCase();
     const s = n + ' ' + eq;
 
+    if (has(n, /tate\s*press/)) return 'tate_press';
     if (has(n, /kickback/) && (has(s, /tricep|dumbbell|db/) || !has(s, /glute|hip|leg/))) return 'db_kickback';
     if (has(n, /skull\s*crush|french\s*press|lying.*tricep/)) return 'ez_skullcrusher';
     if (has(n, /close[- ]?grip.*bench|narrow.*bench/)) return 'close_grip_bench';
@@ -60,7 +75,9 @@
     if (has(n, /(overhead|behind.*head).*(cable|rope).*tricep|cable.*overhead.*tricep/)) return 'cable_oh_tricep';
     if (has(n, /(overhead|behind.*head).*(dumbbell|db).*tricep|dumbbell.*overhead.*tricep/)) return 'db_oh_tricep';
 
-    if (has(n, /wrist\s*curl|reverse\s*wrist|forearm\s*curl|wrist\s*roller/)) return 'wrist_curl';
+    if (has(n, /reverse.*wrist|wrist.*extens/)) return 'reverse_wrist_curl';
+    if (has(n, /wrist\s*curl|forearm\s*curl|wrist\s*roller/)) return 'wrist_curl';
+    if (has(n, /reverse[- ]?(grip)?.*curl|pronated.*curl/)) return 'reverse_curl';
     if (has(n, /bayesian|behind[- ]the[- ]back.*curl/)) return 'bayesian_curl';
     if (has(n, /concentration\s*curl/)) return 'concentration_curl';
     if (has(n, /spider\s*curl/)) return 'spider_curl';
@@ -81,6 +98,7 @@
     if (has(n, /incline.*(dumbbell|db).*fly|incline\s*fly/)) return 'db_incline_fly';
     if (has(n, /(dumbbell|db).*fly|flat.*fly|chest\s*fly/) && !has(s, /cable|machine|pec/)) return 'db_fly';
     if (has(n, /decline.*(dumbbell|db).*press|decline\s*dumbbell/)) return 'db_decline_press';
+    if (has(n, /decline.*(barbell|bench).*press|decline\s*bench/)) return 'decline_bb_bench';
     if (has(n, /incline.*(dumbbell|db).*press|incline\s*dumbbell/)) return 'db_incline_press';
     if (has(n, /(dumbbell|db).*bench|(dumbbell|db).*chest\s*press|flat\s*dumbbell\s*press/)) return 'db_bench';
 
@@ -101,6 +119,9 @@
     if (has(n, /(bent[- ]?over|dumbbell|db).*rear\s*delt|reverse\s*fly/) && !has(s, /machine|pec/)) return 'db_rear_fly';
     if (has(n, /hyperextension|back\s*extension|roman\s*chair|45[- ]?deg.*back|reverse\s*hyper|good\s*morning/)) return 'hyperext';
 
+    if (has(n, /neck\s*machine|4[- ]?way\s*neck|neck\s*(flexion|extension)/)) return 'neck_machine';
+    if (has(n, /upright\s*row/)) return 'upright_row';
+    if (has(n, /landmine.*press|jammer.*press|viking\s*press/)) return 'landmine_press';
     if (has(n, /arnold/)) return 'arnold_press';
     if (has(n, /machine.*shoulder\s*press|shoulder\s*press\s*machine|overhead\s*press\s*machine|iso.*shoulder\s*press/)) return 'machine_sh_press';
     if (has(n, /(dumbbell|db).*(shoulder|overhead|seated).*press/)) return 'db_sh_press';
@@ -109,6 +130,11 @@
     if (has(n, /front\s*raise/)) return 'db_front_raise';
     if (has(n, /(dumbbell|db).*shrug/) || (has(n, /shrug/) && has(eq, /dumbbell/))) return 'db_shrug';
 
+    if (has(n, /trap\s*bar|hex\s*bar/)) return 'trap_bar_deadlift';
+    if (has(n, /kettlebell\s*swing|kb\s*swing/)) return 'kb_swing';
+    if (has(n, /pull[- ]?through/)) return 'cable_pullthrough';
+    if (has(n, /smith.*squat/)) return 'smith_squat';
+    if (has(n, /(seated|horizontal).*leg\s*press/)) return 'seated_leg_press';
     if (has(n, /pendulum\s*squat|belt\s*squat|v[- ]?squat|power\s*squat\s*machine/)) return 'belt_squat';
     if (has(n, /hack\s*squat|sissy\s*squat/)) return 'hack_squat';
     if (has(n, /goblet\s*squat/)) return 'goblet_squat';
@@ -125,10 +151,14 @@
     if (has(n, /seated.*calf/)) return 'seated_calf';
     if (has(n, /standing.*calf|donkey\s*calf|calf\s*machine|smith.*calf/)) return 'standing_calf';
 
+    if (has(n, /battle\s*rope/)) return 'battle_ropes';
+    if (has(n, /sled\s*push|sled\s*pull|prowler|sledge/)) return 'sled_push';
+    if (has(n, /pallof/)) return 'pallof_press';
+    if (has(n, /decline.*sit[- ]?up|sit[- ]?up.*decline|assist.*abdominal\s*bench/)) return 'decline_situp';
     if (has(n, /cable.*crunch|kneeling.*crunch|rope\s*crunch|machine.*crunch|ab\s*crunch\s*machine/)) return 'cable_crunch';
     if (has(n, /ab\s*wheel|rollout|ab\s*roller/)) return 'ab_wheel';
     if (has(n, /russian\s*twist/)) return 'russian_twist';
-    if (has(n, /wood\s*chop|cable\s*chop|pallof/)) return 'woodchop';
+    if (has(n, /wood\s*chop|cable\s*chop/)) return 'woodchop';
     if (has(n, /torso\s*rotat|twister|oblique\s*twist|rotary\s*torso/)) return 'twister_torso';
 
     return origResolve(ex);
